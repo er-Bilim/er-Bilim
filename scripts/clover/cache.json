@@ -1,6 +1,6 @@
 {
   "stats": {
-    "commits": 2179,
+    "commits": 2183,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
@@ -35,15 +35,15 @@
     "total": "54 hrs 35 mins",
     "all_time": "1,899 hrs 16 mins"
   },
-  "weekly": 28,
+  "weekly": 32,
   "repo": "devio",
   "repos": [
     {
       "name": "devio",
       "lang": "TypeScript",
-      "size": 3344,
+      "size": 5941,
       "stars": 1,
-      "commits": 262
+      "commits": 263
     },
     {
       "name": "semo",
@@ -69,34 +69,6 @@
   ],
   "calendar": {
     "days": [
-      [
-        "2025-11-23",
-        0
-      ],
-      [
-        "2025-11-24",
-        0
-      ],
-      [
-        "2025-11-25",
-        5
-      ],
-      [
-        "2025-11-26",
-        5
-      ],
-      [
-        "2025-11-27",
-        5
-      ],
-      [
-        "2025-11-28",
-        3
-      ],
-      [
-        "2025-11-29",
-        0
-      ],
       [
         "2025-11-30",
         0
@@ -1551,14 +1523,25 @@
       ],
       [
         "2026-11-28",
-        7
+        11
+      ],
+      [
+        "2026-11-29",
+        0
       ]
     ],
-    "total": 2278,
+    "total": 2282,
     "streak": 10,
     "longest": 79
   },
   "commits": [
+    {
+      "repo": "devio",
+      "lang": "TypeScript",
+      "msg": "docs: global design update",
+      "date": "2026-11-28T17:55:57Z",
+      "oid": "fe543686e775021e29ba11074278ab0d40881bd4"
+    },
     {
       "repo": "devio",
       "lang": "TypeScript",
@@ -1579,13 +1562,6 @@
       "msg": "update README",
       "date": "2026-11-27T20:14:40Z",
       "oid": "809317c496433768fa163d45534cfbe7e4e476bc"
-    },
-    {
-      "repo": "devio",
-      "lang": "TypeScript",
-      "msg": "update README",
-      "date": "2026-11-10T19:10:53Z",
-      "oid": "a4b3ea9f32d6f7ba4cc10d67664054548b3af1f6"
     }
   ],
   "langs_gh": {
@@ -1598,13 +1574,13 @@
       },
       {
         "name": "HTML",
-        "bytes": 1262031,
+        "bytes": 1282335,
         "color": "#e34c26",
         "repos": 62
       },
       {
         "name": "Python",
-        "bytes": 461647,
+        "bytes": 462504,
         "color": "#3572A5",
         "repos": 14
       },
