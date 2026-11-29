@@ -1,13 +1,13 @@
 {
   "stats": {
-    "commits": 2183,
+    "commits": 2187,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
     "stars": 6,
     "followers": 2,
     "level": "B+",
-    "percentile": 45.9
+    "percentile": 45.8
   },
   "waka": {
     "languages": [
@@ -33,9 +33,9 @@
       }
     ],
     "total": "54 hrs 35 mins",
-    "all_time": "1,900 hrs 50 mins"
+    "all_time": "1,902 hrs 2 mins"
   },
-  "weekly": 31,
+  "weekly": 35,
   "repo": "devio",
   "repos": [
     {
@@ -1527,11 +1527,15 @@
       ],
       [
         "2026-11-29",
+        4
+      ],
+      [
+        "2026-11-30",
         0
       ]
     ],
-    "total": 2282,
-    "streak": 10,
+    "total": 2268,
+    "streak": 11,
     "longest": 79
   },
   "commits": [
@@ -1580,7 +1584,7 @@
       },
       {
         "name": "Python",
-        "bytes": 462504,
+        "bytes": 462760,
         "color": "#3572A5",
         "repos": 14
       },
