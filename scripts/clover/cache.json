@@ -1,6 +1,6 @@
 {
   "stats": {
-    "commits": 2187,
+    "commits": 2191,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
@@ -35,9 +35,16 @@
     "total": "54 hrs 35 mins",
     "all_time": "1,902 hrs 2 mins"
   },
-  "weekly": 35,
-  "repo": "devio",
+  "weekly": 36,
+  "repo": "nowish",
   "repos": [
+    {
+      "name": "nowish",
+      "lang": null,
+      "size": 3,
+      "stars": 0,
+      "commits": 3
+    },
     {
       "name": "devio",
       "lang": "TypeScript",
@@ -58,13 +65,6 @@
       "size": 9,
       "stars": 0,
       "commits": 6
-    },
-    {
-      "name": "driftline",
-      "lang": "CSS",
-      "size": 72,
-      "stars": 1,
-      "commits": 9
     }
   ],
   "calendar": {
@@ -1531,41 +1531,41 @@
       ],
       [
         "2026-11-30",
-        0
+        5
       ]
     ],
-    "total": 2268,
-    "streak": 11,
+    "total": 2273,
+    "streak": 12,
     "longest": 79
   },
   "commits": [
+    {
+      "repo": "nowish",
+      "lang": null,
+      "msg": "update README",
+      "date": "2026-11-29T19:57:04Z",
+      "oid": "46e81930f0a97fd221aab9f9b5fdc52eb58cddb5"
+    },
+    {
+      "repo": "nowish",
+      "lang": null,
+      "msg": "update README",
+      "date": "2026-11-29T19:56:29Z",
+      "oid": "084a08047a3e7a0727c2b1a643908129bb52b871"
+    },
+    {
+      "repo": "nowish",
+      "lang": null,
+      "msg": "add README.md",
+      "date": "2026-11-29T19:54:02Z",
+      "oid": "10bad99429fa09e150d824202def0f7956478584"
+    },
     {
       "repo": "devio",
       "lang": "TypeScript",
       "msg": "docs: global design update",
       "date": "2026-11-28T17:55:57Z",
       "oid": "fe543686e775021e29ba11074278ab0d40881bd4"
-    },
-    {
-      "repo": "devio",
-      "lang": "TypeScript",
-      "msg": "docs: add logo and screenshots for README",
-      "date": "2026-11-27T20:23:20Z",
-      "oid": "27e1ee5fb0ed1a4df7b8f0a625e0c5e813fa2576"
-    },
-    {
-      "repo": "devio",
-      "lang": "TypeScript",
-      "msg": "docs: add docs for README",
-      "date": "2026-11-27T20:17:45Z",
-      "oid": "4e8446ba2c7ec7b0546143be2787daf5feae2961"
-    },
-    {
-      "repo": "devio",
-      "lang": "TypeScript",
-      "msg": "update README",
-      "date": "2026-11-27T20:14:40Z",
-      "oid": "809317c496433768fa163d45534cfbe7e4e476bc"
     }
   ],
   "langs_gh": {
@@ -1584,7 +1584,7 @@
       },
       {
         "name": "Python",
-        "bytes": 462760,
+        "bytes": 462991,
         "color": "#3572A5",
         "repos": 14
       },
@@ -1643,7 +1643,7 @@
         "repos": 2
       }
     ],
-    "repos": 89,
+    "repos": 90,
     "private": 83
   }
 }
