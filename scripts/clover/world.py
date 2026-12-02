@@ -158,6 +158,8 @@ STYLE = """<style>
   .swish { animation: swish 1.8s ease-in-out infinite alternate; } @keyframes swish { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
   .puff2 { transform-box: fill-box; transform-origin: center; animation: puff2 3.3s ease-out infinite; opacity: 0; } @keyframes puff2 { 0% { transform: translate(0,0) scale(.4); opacity: .8; } 100% { transform: translate(-22px,-40px) scale(1.8); opacity: 0; } }
   .ripple { transform-box: fill-box; transform-origin: center; animation: ripple 3.6s ease-out infinite; } @keyframes ripple { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+  .burst { animation: burst 3.3s ease-out infinite; opacity: 0; } @keyframes burst { 0% { transform: scale(.1); opacity: 0; } 8% { opacity: 1; } 60% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
+  .snowfl { animation: snowfl linear infinite; } @keyframes snowfl { from { transform: translate(0,0); } to { transform: translate(-30px,230px); } }
   .wag { animation: wag .45s ease-in-out infinite alternate; } @keyframes wag { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
   .zz { animation: zz 3s ease-out infinite; opacity: 0; } @keyframes zz { 0% { transform: translate(0,0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(10px,-26px); opacity: 0; } }
   .breathe { transform-box: fill-box; transform-origin: bottom; animation: breathe 3.2s ease-in-out infinite; } @keyframes breathe { 50% { transform: scaleY(1.06); } }
@@ -195,7 +197,7 @@ def make_state(today, phase, season, stats, waka, weekly, latest_repo, lucky_tod
         weather = "rain"
     md = (today.month, today.day)
     holiday = None
-    if md >= (12, 24) or md <= (1, 7):
+    if md >= (12, 15) or md <= (1, 7):
         holiday = "new year"
     elif (3, 19) <= md <= (3, 23):
         holiday = "nooruz"
@@ -222,7 +224,20 @@ def make_state(today, phase, season, stats, waka, weekly, latest_repo, lucky_tod
         langs.append(("Other", sum(l["percent"] for l in rest), sum(l.get("hours", 0) for l in rest)))
     return dict(today=today, phase=phase, season=season, stats=stats, weekly=weekly, weather=weather, holiday=holiday,
                 rare=rare, unlocked=unlocked, next=nxt, langs=langs, total=waka.get("total", ""), wrange=waka.get("range", "last 30 days"), all_time=waka.get("all_time", ""), repo=latest_repo,
-                lucky=lucky_today, found=found, level=commits // 100)
+                lucky=lucky_today, found=found, level=commits // 100,
+                festive=md >= (12, 1) or md <= (1, 7),          # garlands, snowman, lights on the board
+                hats=md >= (12, 15) or md <= (1, 7),            # santa hats on keko and piki
+                gift=md >= (12, 24) or md <= (1, 7),            # the chest is wrapped as a present
+                fireworks=(md == (12, 31) and phase in ("evening", "night")) or (md == (1, 1) and phase == "night"),
+                ny_days=(dt.date(today.year + 1, 1, 1) - today).days if today.month == 12 else 0,
+                outing=outing(today, phase))
+
+
+def outing(today, phase):
+    """Where the pets are: Sunday daytime both ride the sky whale; Wednesday daytime piki chases bees in the meadow."""
+    if phase == "night":
+        return None
+    return {6: "whale", 2: "meadow"}.get(today.weekday())
 
 
 def sky_colors(st):
@@ -609,7 +624,20 @@ def _C(c, d=1):
     return shade(c, 1.07 * d), shade(c, .86 * d), shade(c, .7 * d)
 
 
-def dog(P, v, mood, night):
+def santa_hat(P, x, y, z, w, dpt, d=1):
+    """Stepped voxel santa hat sitting on a head whose top face starts at (x, y, z), size w x dpt."""
+    red, white = "#d9453f", "#fbf7f0"
+    out = [ibox(P, x - .15, y - .15, z, w + .3, dpt + .3, .55 * w / 4, *_C(white, d))]
+    z += .55 * w / 4
+    for k, f in enumerate((.8, .55, .32)):
+        ww, dd = w * f, dpt * f
+        out.append(ibox(P, x + (w - ww) / 2 + k * .12 * w, y + (dpt - dd) / 2 - k * .1 * dpt, z, ww, dd, .3 * w, *_C(red, d)))
+        z += .3 * w
+    out.append(ibox(P, x + w * .55, y + dpt * .05, z - .05 * w, .22 * w, .22 * w, .22 * w, *_C(white, d)))
+    return "".join(out)
+
+
+def dog(P, v, mood, night, hat=False):
     """A voxel leonberger (golden coat, lighter mane, black mask, dark hanging ears), facing the viewer (+y).
     P: projection in voxel units, v: pixels per voxel (for strokes)."""
     d = .8 if night else 1
@@ -675,6 +703,9 @@ def dog(P, v, mood, night):
             for k in range(3):
                 out.append(f'<path d="M{zx:.1f} {zy:.1f} h{v * 1.4:.1f} l{-v * 1.4:.1f} {v * 1.6:.1f} h{v * 1.4:.1f}" stroke="{"#e8e4f4" if night else INK}" '
                            f'stroke-width="{v * .35:.1f}" fill="none" stroke-linejoin="round" class="zz" style="animation-delay:{k:.0f}s"/>')
+    if hat:
+        top = 12.4 if mood == "happy" else (1 if mood == "sleep" else 4.6) + 4
+        out.append(santa_hat(P, 1.3, 9.9, top, 3.4, 3.0, .8 if night else 1))
     title = {"happy": "happy: there was a commit today", "waiting": "waiting for today's commit", "sleep": "asleep"}[mood]
     return f'<g><title>{DOG_NAME} is {title}</title>{"".join(out)}</g>'
 
@@ -953,6 +984,12 @@ def sky_whale(st, ox, oy, v=5.2):
         px_, py_ = P(cx, cy, 7.2)
         out.append(f'<circle cx="{px_ - 2:.1f}" cy="{py_:.1f}" r="1.8" fill="{p["leaf"]}"/><circle cx="{px_ + 2:.1f}" cy="{py_:.1f}" r="1.8" fill="{p["leaf"]}"/>'
                    f'<circle cx="{px_:.1f}" cy="{py_ - 2:.1f}" r="1.8" fill="{p["leaf"]}"/>')
+    if st.get("outing") == "whale":   # sunday: keko and piki ride along
+        q = .33
+        PD = lambda x, y, z: P(9.4 + x * q, 1.5 + y * q, 7.2 + z * q)  # noqa: E731
+        PK = lambda x, y, z: P(17.3 + x * q, 3.2 + y * q, 7.2 + z * q)  # noqa: E731
+        out.append(dog(PD, v * q, "waiting", night, hat=st.get("hats")))
+        out.append(cat(PK, v * q, "waiting", night, hat=st.get("hats")))
     dx_, dy_ = P(19, 6.5, 6.5)
     out.append(f'<circle cx="{dx_:.1f}" cy="{dy_:.1f}" r="1.6" fill="{p["water"]}" class="drip"/>')
     if night:
@@ -964,6 +1001,23 @@ def sky_whale(st, ox, oy, v=5.2):
 
 
 # ---------------------------------------------------------------- header
+def fireworks(rnd):
+    """New year's eve: bursts over the sky, each one a ring of sparks that blooms and fades."""
+    out = []
+    cols = ["#ffd98a", "#f28b82", "#9fd0ec", "#a8e0a0", "#f5a9bf", "#c9a7f0"]
+    for k, (x, y) in enumerate([(520, 70), (700, 46), (1080, 60), (610, 140), (1140, 150), (450, 120)]):
+        c = cols[k % len(cols)]
+        rays = []
+        for a in range(14):
+            ang = a / 14 * 2 * math.pi
+            r0, r1 = 6, 30 + rnd.uniform(-4, 6)
+            rays.append(f'<path d="M{x + r0 * math.cos(ang):.1f} {y + r0 * math.sin(ang):.1f} L{x + r1 * math.cos(ang):.1f} {y + r1 * math.sin(ang):.1f}" '
+                        f'stroke="{c}" stroke-width="2.2" stroke-linecap="round"/>')
+            rays.append(f'<circle cx="{x + (r1 + 5) * math.cos(ang):.1f}" cy="{y + (r1 + 5) * math.sin(ang):.1f}" r="1.6" fill="{c}"/>')
+        out.append(f'<g class="burst" style="transform-origin:{x}px {y}px;animation-delay:{k * .55:.2f}s">{"".join(rays)}</g>')
+    return "".join(out)
+
+
 def header(st):
     W, H = 1200, 420
     rnd = random.Random(st["today"].toordinal())
@@ -976,6 +1030,8 @@ def header(st):
     elif st["phase"] == "evening":
         b.append(f'<rect width="{W}" height="{H}" fill="#f2a072" opacity=".12"/>')
     b.append(lights)
+    if st.get("fireworks"):
+        b.append(fireworks(rnd))
     b.append(f'<mask id="bottomfade"><linearGradient id="bf" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
              f'<rect width="{W}" height="{H}" fill="url(#bf)"/></mask><g mask="url(#bottomfade)">{fore}</g>')
     ink = "#f3eee6" if night else INK
@@ -989,7 +1045,12 @@ def header(st):
     if st["repo"]:
         rows.append(f"now building: {st['repo']}")
 
-    if st["holiday"]:
+    md = (st["today"].month, st["today"].day)
+    if st["today"].month == 12 and md < (12, 31):
+        rows.append(f"{st['ny_days']} day{'s' if st['ny_days'] != 1 else ''} to new year")
+    elif md == (12, 31):
+        rows.append("new year's eve")
+    elif st["holiday"]:
         rows.append({"new year": "happy new year", "nooruz": "nooruz mairamy", "halloween": "spooky week"}[st["holiday"]])
     y = 270
     for r in rows:
@@ -1095,11 +1156,13 @@ def garden_footer(st):
     grass = (mix(p["top"], "#9fd38a", .6) if st["season"] == "autumn" else p["top"]) if not snow else "#f4f7fd"
     strip = []
     # the strip: earth front, grass top with a slight checker so every day is a tile
-    strip.append(f'<path d="{poly([P(0, D, 0), P(n, D, 0), P(n, D, -E), P(0, D, -E)])}" fill="{shade(p["side"][0], d)}"/>')
-    strip.append(f'<path d="{poly([P(n, 0, 0), P(n, D, 0), P(n, D, -E), P(n, 0, -E)])}" fill="{shade(p["side"][1], d)}"/>')
+    front_c, side_c = ("#b9c6e2", "#9fb0d4") if snow else (p["side"][0], p["side"][1])
+    strip.append(f'<path d="{poly([P(0, D, 0), P(n, D, 0), P(n, D, -E), P(0, D, -E)])}" fill="{shade(front_c, d)}"/>')
+    strip.append(f'<path d="{poly([P(n, 0, 0), P(n, D, 0), P(n, D, -E), P(n, 0, -E)])}" fill="{shade(side_c, d)}"/>')
     for i, (ds, luck) in enumerate(days):
         future = ds > today
-        c = shade(grass, d * (1 if i % 2 else .95) * (.9 if future else 1))
+        c = (shade("#f7f9ff" if i % 2 else "#e6ecf8", d * (.94 if future else 1)) if snow
+             else shade(grass, d * (1 if i % 2 else .95) * (.9 if future else 1)))
         strip.append(f'<path d="{poly([P(i, 0, 0), P(i + 1, 0, 0), P(i + 1, D, 0), P(i, D, 0)])}" fill="{c}"/>')
     # rainbow behind the strip on a lucky day
     lucky_today = st["lucky"]
@@ -1118,6 +1181,9 @@ def garden_footer(st):
         if future:
             tufts.append(f'<path d="M{cx:.1f} {cy:.1f} v-6 M{cx:.1f} {cy - 4:.1f} q-4 -2 -5 -5 M{cx:.1f} {cy - 5:.1f} q4 -2 5 -5" stroke="{shade(p["leaf"], d * .9)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>')
             continue
+        if is_today:
+            fx, fy = P(x + .25, .4, 0)
+            tufts.append(f'<path d="M{fx:.1f} {fy:.1f} v-34" stroke="{ink}" stroke-width="2"/><path d="M{fx:.1f} {fy - 34:.1f} l16 5 l-16 5z" fill="#ffd884" stroke="{INK}" stroke-width="1.2"/>')
         if snow and not luck:
             tufts.append(f'<ellipse cx="{cx:.1f}" cy="{cy - 2:.1f}" rx="6" ry="3" fill="#ffffff"/>')
             continue
@@ -1127,9 +1193,6 @@ def garden_footer(st):
             tufts.append(sparkle(cx + 10, cy - 30, 3.5, -i * .3))
         else:
             tufts.append(f'<g class="sway2" {delay}>{standing_clover(cx, cy, 4.2 * k / 22, shade(p["leaf"], d), 3, (12 + (i * 7) % 6) * k / 22)}</g>')
-        if is_today:
-            fx, fy = P(x + .25, .4, 0)
-            tufts.append(f'<path d="M{fx:.1f} {fy:.1f} v-34" stroke="{ink}" stroke-width="2"/><path d="M{fx:.1f} {fy - 34:.1f} l16 5 l-16 5z" fill="#ffd884" stroke="{INK}" stroke-width="1.2"/>')
     # a bee drifting over the meadow (a firefly at night)
     bx0, by0 = P(2, 1, 3.2)
     bx1, _ = P(n - 2, 1, 3.2)
@@ -1138,8 +1201,17 @@ def garden_footer(st):
            '<g class="flap"><ellipse cx="-2" cy="-5" rx="4" ry="3" fill="#ffffff" opacity=".85"/><ellipse cx="3" cy="-5" rx="4" ry="3" fill="#ffffff" opacity=".85"/></g>'
            '<ellipse rx="5" ry="3.6" fill="#ffd25a"/><path d="M-1 -3.4 v6.8 M2 -3.2 v6.4" stroke="#2b2540" stroke-width="1.4"/>')
     tufts.append(f'<g>{bee}<animateMotion dur="14s" repeatCount="indefinite" path="{path}"/></g>')
+    if st.get("outing") == "meadow":   # wednesday: piki chases the bee, a little behind it
+        cv = 2.3
+        PC0 = lambda x, y, z: ((x - y) * cv - 2 * cv, (x + y) * cv / 2 - z * cv + 18)  # noqa: E731
+        kitty = cat(PC0, cv, "happy", night, hat=st.get("hats"))
+        tufts.append(f'<g>{kitty}<animateMotion dur="14s" begin="-1.6s" repeatCount="indefinite" path="{path}"/></g>')
     # a ladybug on today's tile
     b.append(f'<g class="bob">{"".join(strip)}{"".join(tufts)}</g>')
+    if snow:   # snowfall over the whole strip
+        rf = random.Random(st["today"].toordinal())
+        b.append("".join(f'<circle cx="{rf.uniform(560, 1190):.0f}" cy="{rf.uniform(-10, 40):.0f}" r="{rf.uniform(1.2, 2.6):.1f}" fill="#ffffff" opacity=".9" '
+                         f'class="snowfl" style="animation-duration:{rf.uniform(6, 11):.1f}s;animation-delay:{-rf.uniform(0, 10):.1f}s"/>' for _ in range(34)))
     # date ticks
     for i, (ds, _) in enumerate(days):
         ti_ = next((j for j, (dd, _) in enumerate(days) if dd == today), -9)
@@ -1632,8 +1704,9 @@ SPRITE_PAL_ITEM = {"scroll": {"y": "#b9805a"}, "potion": {"c": "#b9805a"}, "crow
 
 
 def sprite(name, x, y, px, silhouette=False, night=False):
+    """Pixel sprite as one path per colour (much lighter than a rect per run)."""
     pal = dict(SPRITE_PAL, **SPRITE_PAL_ITEM.get(name, {}))
-    out = []
+    runs = {}
     for r, row in enumerate(SPRITES[name]):
         c = 0
         while c < len(row):
@@ -1645,12 +1718,13 @@ def sprite(name, x, y, px, silhouette=False, night=False):
             while c + n < len(row) and row[c + n] == ch:
                 n += 1
             col = ("#8b86a3" if night else "#c9c3d8") if silhouette else pal[ch]
-            out.append(f'<rect x="{x + c * px:.1f}" y="{y + r * px:.1f}" width="{n * px + .3:.1f}" height="{px + .3:.1f}" fill="{col}"/>')
+            runs.setdefault(col, []).append(f"M{x + c * px:.1f} {y + r * px:.1f}h{n * px + .3:.1f}v{px + .3:.1f}h{-(n * px + .3):.1f}z")
             c += n
-    return "".join(out)
-
+    return "".join(f'<path d="{"".join(v)}" fill="{k}"/>' for k, v in runs.items())
 
 def loot(day_iso):
+    if day_iso[5:] == "12-31":       # new year's eve: the chest always holds the crown
+        return "crown", "legendary"
     h = int(hashlib.sha256(f"chest:{day_iso}".encode()).hexdigest(), 16) % sum(w for *_, w in LOOT)
     for name, rar, w in LOOT:
         if h < w:
@@ -1661,7 +1735,7 @@ def loot(day_iso):
 CAT_NAME = "piki"
 
 
-def cat(P, v, mood, night):
+def cat(P, v, mood, night, hat=False):
     """piki, a ragdoll: cream coat, darker seal points (ears, mask, tail), white mitts, blue eyes. Faces +y."""
     d = .82 if night else 1
     cream, white, point, dark, pink = "#f1e6d6", "#fffaf2", "#9a8172", "#6e594d", "#f3a6b2"
@@ -1701,10 +1775,15 @@ def cat(P, v, mood, night):
             for ex in (1.0, 2.2)) + '</g>')
         out.append(f'<path d="{face(6.12, 1.75, 5.25, 2.25, 5.6)}" fill="{pink}"/>')
         title = "watching over the chest" if mood == "waiting" else "happy, sitting by the chest"
+    if hat:
+        if mood == "sleep":
+            out.append(santa_hat(P, .6, 3.6, 2.8, 2.4, 2.2, .82 if night else 1))
+        else:
+            out.append(santa_hat(P, .7, 3.1, 7.6, 2.6, 2.6, .82 if night else 1))
     return f'<g><title>{CAT_NAME} is {title}</title>{"".join(out)}</g>'
 
 
-def cottage(P, v, night, d):
+def cottage(P, v, night, d, garland=False):
     """A little cottage: cream walls, red stepped roof, round-top door, a lit window, chimney with smoke."""
     out = []
     wall, roof, wood = "#efe2c8", "#b8573f", "#8a5a3a"
@@ -1739,6 +1818,15 @@ def cottage(P, v, night, d):
     for k in range(4):
         fx_, fy_ = P(11.4, 2.6 + k * .85, 2.5)
         out.append(f'<circle cx="{fx_:.1f}" cy="{fy_ - 2:.1f}" r="2.2" fill="{["#f5a9bf", "#ffd884", "#f6f2ff", "#e98d8d"][k]}"/>')
+    if garland:   # bulbs along the front and side eaves
+        bulbs = ["#ffd98a", "#f28b82", "#9fd0ec", "#a8e0a0"]
+        pts = [(-0.4 + k * .9, 8.4, 6.3) for k in range(14)] + [(11.4, 8.4 - k * .9, 6.3) for k in range(1, 10)]
+        a0 = P(*pts[0])
+        wire = " ".join(f"{'M' if k == 0 else 'L'}{P(*q)[0]:.1f} {P(*q)[1] + (2 if k % 2 else 0):.1f}" for k, q in enumerate(pts))
+        out.append(f'<path d="{wire}" stroke="#3a3350" stroke-width="1" fill="none"/>')
+        for k, q in enumerate(pts):
+            gx, gy = P(*q)
+            out.append(f'<circle cx="{gx:.1f}" cy="{gy + 3:.1f}" r="2.4" fill="{bulbs[k % 4]}" class="tw" style="animation-delay:{-(k % 5) * .4:.1f}s"/>')
     return "".join(out)
 
 
@@ -1807,9 +1895,9 @@ def chest_card(st):
     scene.append(ibox(P, 36 - .45, -9, 1.6, .4, 16, .4, *_C("#c99a6a", d)))
     # the cottage at the back
     PC = lambda x, y, z: P(x - 1, y - 9, z)  # noqa: E731
-    scene.append(cottage(PC, v, night, d))
+    scene.append(cottage(PC, v, night, d, garland=st.get("festive")))
     # the chest, right side
-    wood, gold = "#a8693d", "#e3b04b"
+    wood, gold = ("#c94a44", "#f3e9d6") if st.get("gift") else ("#a8693d", "#e3b04b")
     chest = []
     cx0, cy0 = 22, -6
     gt, gpy, _ = _C(gold, d)
@@ -1829,24 +1917,50 @@ def chest_card(st):
         chest.append(ibox(P, cx0, cy0, 6, 10, 6, 2.6, *_C(shade(wood, 1.12), d)))
         bands(cy0 - .05, 6.1, 0, 8.65)
     chest.append(ibox(P, cx0 + 4.3, cy0 + 6, 4.2, 1.4, .5, 2.2, *_C(gold, d)))
+    if st.get("gift") and not opened and not (mood == "waiting" and st.get("outing") is None):
+        bx_, by_ = P(cx0 + 5, cy0 + 3, 8.7)
+        chest.append(f'<path d="M{bx_:.1f} {by_:.1f} c-14 -12 -22 2 0 0 c14 -12 22 2 0 0" fill="#f3e9d6" stroke="#c9b48a" stroke-width="1.2"/>'
+                     f'<circle cx="{bx_:.1f}" cy="{by_:.1f}" r="3" fill="#f3e9d6" stroke="#c9b48a"/>')
     kx, ky = P(cx0 + 5, cy0 + 6.5, 5)
     chest.append(f'<rect x="{kx - 1.5:.1f}" y="{ky - 2:.1f}" width="3" height="5" fill="#5a3a22"/>')
     scene.append("".join(chest))
     # piki: on the closed chest while waiting, by the chest when happy, curled up next to keko at night
     if mood == "waiting" and not opened:
         PK = lambda x, y, z: P(x + cx0 + 3, y + cy0 + .8, z + 8.6)  # noqa: E731
-        piki_first = False
     elif mood == "sleep":
         PK = lambda x, y, z: P(x + 11, y + 9, z)  # noqa: E731
-        piki_first = False
     else:
         PK = lambda x, y, z: P(x + 20, y + 4, z)  # noqa: E731
-        piki_first = False
     PD = lambda x, y, z: P(x + 4, y + 6, z)  # noqa: E731
-    if piki_first:
-        scene.append(cat(PK, v, mood, night))
-    scene.append(dog(PD, v, mood, night))
-    scene.append(cat(PK, v, mood, night))
+    away = st.get("outing")
+    hats = st.get("hats")
+    if away != "whale":
+        scene.append(dog(PD, v, mood, night, hat=hats))
+    if away is None:
+        scene.append(cat(PK, v, mood, night, hat=hats))
+    if away == "whale":   # a note pinned to the door
+        nx, ny = PC(4.9, 8.02, 3.2)
+        scene.append(f'<g transform="rotate(-6 {nx:.1f} {ny:.1f})"><rect x="{nx - 13:.1f}" y="{ny - 9:.1f}" width="26" height="18" fill="#fff8e6" stroke="#c9b48a"/>'
+                     f'<path d="M{nx - 8:.1f} {ny - 3:.1f} h16 M{nx - 8:.1f} {ny + 1:.1f} h12 M{nx - 8:.1f} {ny + 5:.1f} h14" stroke="#9a8f80" stroke-width="1.2"/>'
+                     f'<circle cx="{nx:.1f}" cy="{ny - 8:.1f}" r="2" fill="#e0574c"/><title>gone whale riding · back tomorrow</title></g>')
+    # a snowman in the yard in winter, with a scarf when it's festive
+    if snow:
+        sx0, sy0 = -2, 11
+        scene.append(ibox(P, sx0, sy0, 0, 3.4, 3.4, 3, *_C("#fbfbff", d)))
+        scene.append(ibox(P, sx0 + .5, sy0 + .5, 3, 2.4, 2.4, 2.3, *_C("#fbfbff", d)))
+        scene.append(ibox(P, sx0 + .9, sy0 + .9, 5.3, 1.6, 1.6, 1.6, *_C("#fbfbff", d)))
+        if st.get("festive"):
+            scene.append(ibox(P, sx0 + .4, sy0 + .4, 5.05, 2.6, 2.6, .45, *_C("#d9453f", d)))
+            scene.append(ibox(P, sx0 + 1.9, sy0 + 2.9, 3.9, .5, .3, 1.2, *_C("#d9453f", d)))
+        scene.append(ibox(P, sx0 + .8, sy0 + .8, 6.9, 2, 2, .25, *_C("#3a3350", d)))
+        scene.append(ibox(P, sx0 + 1.1, sy0 + 1.1, 7.15, 1.4, 1.4, 1.2, *_C("#3a3350", d)))
+        nx, ny = P(sx0 + 1.7, sy0 + 2.5, 6.1)
+        scene.append(f'<path d="M{nx:.1f} {ny:.1f} l-7 3 l7 1z" fill="#f08a3c"/>')
+        ex, ey = P(sx0 + 1.7, sy0 + 2.5, 6.6)
+        scene.append(f'<circle cx="{ex - 3:.1f}" cy="{ey:.1f}" r="1.2" fill="{INK}"/><circle cx="{ex + 3:.1f}" cy="{ey - 1:.1f}" r="1.2" fill="{INK}"/>')
+        for k in range(3):
+            bx_, by_ = P(sx0 + 1.7, sy0 + 3.41, .8 + k * .8)
+            scene.append(f'<circle cx="{bx_:.1f}" cy="{by_:.1f}" r="1.3" fill="{INK}"/>')
     # a tree at the front corner
     crown = p["crown"] if not snow else "#f4f7fd"
     scene.append(ibox(P, 33.4, 19.4, 0, 1.2, 1.2, 4.6, *_C(shade(p["side"][1], 1.05), d)))
@@ -1905,6 +2019,10 @@ def chest_card(st):
         t, _ = text(f"×{n}" if n else "???", x + 42, y + 70, 17, ink if n else sub, "middle", "monoB" if n else "mono"); b.append(t)
     who = {"happy": f"{DOG_NAME} is happy · {CAT_NAME} approves", "waiting": f"{DOG_NAME} waits · {CAT_NAME} guards the lid",
            "sleep": f"{DOG_NAME} and {CAT_NAME} are asleep"}[mood]
+    if st.get("outing") == "whale":
+        who = f"{DOG_NAME} and {CAT_NAME} went whale riding"
+    elif st.get("outing") == "meadow":
+        who = f"{DOG_NAME} {'is happy' if mood == 'happy' else 'waits'} · {CAT_NAME} is chasing bees in the meadow"
     t, _ = text(who, X0, 362, 18, sub, kind="mono"); b.append(t)
     return svg(W, H, "".join(b), "keko and piki's yard with the daily chest", card_sky(st))
 
@@ -2061,6 +2179,22 @@ def strata_card(st):
     sx_, sy_ = P(.9, 3.1, .6)
     out.append(f'<rect x="{sx_ - 1.2:.1f}" y="{sy_ - 18:.1f}" width="2.4" height="18" fill="#7a5a46"/><path d="M{sx_ - 13:.1f} {sy_ - 22:.1f} h22 l5 5 l-5 5 h-22z" fill="#c99a6a" stroke="#7a5a46" stroke-width="1"/>')
     t, _ = text("code", sx_ - 2, sy_ - 13, 9, INK, "middle", "monoB"); out.append(t)
+    # around it: a cloud, a few birds and a tiny islet with a windmill, so the left side isn't empty
+    cl = "#ffffff" if not night else "#8f8fb8"
+    b.append(f'<g class="bob2" opacity=".85"><ellipse cx="96" cy="146" rx="40" ry="13" fill="{cl}"/><ellipse cx="120" cy="138" rx="24" ry="13" fill="{cl}"/>'
+             f'<ellipse cx="78" cy="140" rx="18" ry="10" fill="{cl}"/></g>')
+    for (bx, by) in [(410, 128), (430, 118), (448, 132)]:
+        b.append(f'<path d="M{bx - 6} {by} q3 -4 6 0 q3 -4 6 0" stroke="{sub}" stroke-width="1.6" fill="none"/>')
+    ii = Iso(74, 300, 13)
+    for c in [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0)]:
+        ii.add(*c, *_C(grass, dim))
+    for c in [(0, 0, -1), (1, 0, -1), (0, 1, -1), (1, 1, -1)]:
+        ii.add(*c, *_C(shade(p["side"][0], .9), dim))
+    ii.add(1, 1, -2, *_C(shade(p["side"][1], .85), dim))
+    ii.add(0, 0, 1, *_C("#efe6d6", dim)); ii.add(0, 0, 2, *_C("#efe6d6", dim)); ii.add(0, 0, 3, *_C("#c97a5a", dim))
+    hx, hy = ii.P(.5, 1, 3.4)
+    blades = "".join(f'<path d="M0 0 L-2.6 -22 L2.6 -22Z" fill="#f3ece4" stroke="{shade(INK, 1.4)}" stroke-width=".8" transform="rotate({a_})"/>' for a_ in (0, 90, 180, 270))
+    b.append(f'<g class="bob" style="animation-delay:-2s">{ii.render()}<g transform="translate({hx:.1f} {hy:.1f})"><g class="spin">{blades}<circle r="2" fill="{INK}"/></g></g></g>')
     b.append(f'<g class="bob">{"".join(out)}{"".join(front)}</g>')
     # labels: leader line, colour, name, a little bar, share, size and repos
     ys = [P(X, Y / 2, m)[1] for m in mids]
@@ -2143,3 +2277,249 @@ def districts_gh_card(st):
         t, _ = text(_size(r["bytes"]), 1160, y + 3, 20, ink, "end", "monoB"); b.append(t)
         y += 31
     return svg(W, H, "".join(b), "languages as districts", card_sky(st))
+
+
+# ---------------------------------------------------------------- the "now" board (replaces the yaml block)
+def _wrap(s, n):
+    lines, cur = [], ""
+    for w in s.split():
+        if cur and len(cur) + 1 + len(w) > n:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    return lines + [cur] if cur else lines
+
+
+def now_card(st, notes):
+    """A cork board with four pinned notes: what I'm building, shipping, studying, and what I prefer."""
+    W, H = 1200, 250
+    night = st["phase"] == "night"
+    ink = "#f3eee6" if night else INK
+    d = .8 if night else 1
+    wood, cork = shade("#a8744c", d), shade("#d8b48a", d)
+    b = []
+    # frame + cork
+    b.append(f'<rect x="28" y="22" width="1144" height="206" rx="14" fill="{wood}"/>'
+             f'<rect x="28" y="22" width="1144" height="206" rx="14" fill="none" stroke="{shade(wood, .7)}" stroke-width="2"/>')
+    for k in range(5):
+        y = 30 + k * 2
+    b.append(f'<rect x="44" y="38" width="1112" height="174" rx="6" fill="{cork}"/>')
+    rnd = random.Random(4)
+    dots = "".join(f'<circle cx="{rnd.uniform(48, 1152):.0f}" cy="{rnd.uniform(42, 208):.0f}" r="{rnd.uniform(.8, 1.8):.1f}"/>' for _ in range(220))
+    b.append(f'<g fill="{shade(cork, .78)}" opacity=".55">{dots}</g>')
+    for y in (30, 220):   # wood grain on the frame
+        b.append(f'<path d="M40 {y} H1160" stroke="{shade(wood, .82)}" stroke-width="1.2" stroke-dasharray="40 14 90 22" opacity=".7"/>')
+    # title chalked on the cork
+    t, _ = text("now", 76, 116, 46, shade("#5b3a24", d), kind="title"); b.append(t)
+    t, _ = text("pinned to", 78, 152, 17, shade("#6e4a30", d), kind="mono"); b.append(t)
+    t, _ = text("the board", 78, 174, 17, shade("#6e4a30", d), kind="mono"); b.append(t)
+    cols = ["#fff1a8", "#ffd6de", "#d6ecff", "#d9f2c9"]
+    pins = ["#e0574c", "#4f8fe0", "#5fb36f", "#e6a832"]
+    rots = [-2.2, 1.6, -1.1, 2.0]
+    for i, (label, value) in enumerate(notes[:4]):
+        x, y, w, h = 248 + i * 228, 52, 210, 150
+        cx, cy = x + w / 2, y + h / 2
+        lines = _wrap(value, 14)
+        dn = .9 if night else 1
+        body = [f'<rect x="{x + 4}" y="{y + 6}" width="{w}" height="{h}" fill="#000000" opacity=".16" rx="2"/>',
+                f'<path d="M{x} {y} H{x + w} V{y + h - 18} L{x + w - 18} {y + h} H{x}Z" fill="{shade(cols[i], dn)}"/>',
+                f'<path d="M{x + w} {y + h - 18} L{x + w - 18} {y + h - 18} L{x + w - 18} {y + h}Z" fill="{shade(cols[i], .85 * dn)}"/>']
+        t, _ = text(label, x + 16, y + 34, 15, shade(INK, 1.7), kind="mono"); body.append(t)
+        fs = 18 if len(lines) <= 3 else 16
+        for k, ln in enumerate(lines[:4]):
+            t, _ = text(ln, x + 16, y + 64 + k * (fs + 7), fs, INK, kind="monoB"); body.append(t)
+        pen = shade(INK, 1.5)
+        if i == 0:   # doodle: three little blocks
+            ci = Iso(x + w - 52, y + h - 62, 9)
+            for c in [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]:
+                ci.add(*c, *_C("#e9c98f"))
+            ci.add(1, 1, 0, *_C("#8fc98f"))
+            body.append(ci.render())
+        if i == 1:   # doodle: a paper plane with a dashed trail
+            ax, ay = x + w - 60, y + h - 40
+            body.append(f'<path d="M{ax - 70} {ay + 14} q30 -24 52 -6" stroke="{pen}" stroke-width="1.6" fill="none" stroke-dasharray="4 5"/>'
+                        f'<path d="M{ax - 14} {ay - 2} L{ax + 26} {ay - 18} L{ax + 8} {ay + 10} L{ax + 2} {ay} Z" fill="#ffffff" stroke="{pen}" stroke-width="1.6" stroke-linejoin="round"/>'
+                        f'<path d="M{ax + 2} {ay} L{ax + 26} {ay - 18}" stroke="{pen}" stroke-width="1.2"/>')
+        if i == 3:   # keko's paw print
+            px_, py_ = x + w - 40, y + h - 34
+            body.append(f'<g fill="#a8744c" opacity=".55"><ellipse cx="{px_}" cy="{py_}" rx="7" ry="6"/>'
+                        + "".join(f'<circle cx="{px_ + dx}" cy="{py_ + dy}" r="2.6"/>' for dx, dy in [(-7, -8), (-2, -11), (3, -11), (8, -8)]) + '</g>')
+        body.append(f'<circle cx="{cx + 1:.0f}" cy="{y + 12}" r="7" fill="#000000" opacity=".18"/><circle cx="{cx:.0f}" cy="{y + 10}" r="7" fill="{pins[i]}"/>'
+                    f'<circle cx="{cx - 2:.0f}" cy="{y + 8}" r="2.2" fill="#ffffff" opacity=".7"/>')
+        b.append(f'<g transform="rotate({rots[i]} {cx:.0f} {cy:.0f})">{"".join(body)}</g>')
+    if st.get("festive"):   # string lights along the top of the frame
+        bulbs = ["#ffd98a", "#f28b82", "#9fd0ec", "#a8e0a0"]
+        pts = [(40 + k * 40, 26 + 7 * math.sin(k * .9)) for k in range(30)]
+        b.append('<path d="' + " ".join(f"{'M' if k == 0 else 'L'}{x:.0f} {y:.1f}" for k, (x, y) in enumerate(pts)) + '" stroke="#3a3350" stroke-width="1.2" fill="none"/>')
+        for k, (x, y) in enumerate(pts):
+            b.append(f'<circle cx="{x:.0f}" cy="{y + 4:.1f}" r="3.4" fill="{bulbs[k % 4]}" class="tw" style="animation-delay:{-(k % 6) * .35:.1f}s"/>')
+    return svg(W, H, "".join(b), "now: " + "; ".join(f"{a}: {v}" for a, v in notes), card_sky(st))
+
+
+# ---------------------------------------------------------------- year in review + trophies
+SPRITES.update({
+    "flame": ["....k.....", "...kok....", "...kook...", "..kooyok..", ".koyyyok..", ".koyyyyok.", "kooyyyyok.", "koyyyyyook", ".kooyyook.", "..kkkkkk.."],
+    "cup": [".kkkkkkkk.", "kyyyhyyyek", "kyyyyyyyek", ".kyyyyyek.", "..kyyyek..", "...kyek...", "...kyek...", "...kyek...", "..kkkkkk..", ".keeeeeek."],
+    "star": ["....kk....", "...kyyk...", "kkkkyykkkk", "kyyyyyyyyk", ".kyyyyyyk.", "..kyyyyk..", ".kyykkyyk.", ".kyk..kyk.", "kkk....kkk", ".........."],
+    "castle": ["k.k.kk.k.k", "kkkkkkkkkk", "kssssssssk", "kskssssksk", "kssssssssk", "kssskksssk", "ksskkkkssk", "ksskkkkssk", "kssskksssk", "kkkkkkkkkk"],
+    "magnifier": ["..kkkk....", ".kbbbbk...", "kbwbbbbk..", "kbbbbbbk..", "kbbbbbbk..", ".kbbbbk...", "..kkkkkk..", "......kllk", ".......kll", "........kk"],
+    "merge": [".kk...kk..", "kggk.kggk.", ".kk...kk..", ".kg....kg.", ".kg...kg..", ".kg..kg...", ".kgkkg....", ".kggk.....", "kggk......", ".kk......."],
+    "lightning": ["....kkkk..", "...kyyk...", "..kyyk....", ".kyyykkk..", "kyyyyyyk..", ".kkkyyk...", "...kyk....", "..kyk.....", ".kk.......", ".........."],
+    "chest": ["..........", ".kkkkkkkk.", "knnnnnnnnk", "knnnnnnnnk", "kyyyyyyyyk", "knnnkknnnk", "knnnyynnnk", "knnnnnnnnk", "kkkkkkkkkk", ".........."],
+    "globe": ["...kkkk...", "..kuuggk..", ".kuggguuk.", "kuugggguuk", "kuuuggugak", "kuuuuuggak", "kguuuuuuuk", ".kgguuuuk.", "..kuuuuk..", "...kkkk..."],
+})
+SPRITE_PAL.update({"n": "#a8693d", "s": "#c9c3d8", "l": "#8a5a3a", "u": "#6aa8e8", "a": "#4f8fe0"})
+SPRITE_PAL_ITEM.update({"magnifier": {"b": "#cfe6f0"}, "castle": {"k": "#2b2540"}})
+
+TROPHIES = [  # name, sprite, hint, test(year data, st)
+    ("first crown", "crown", "a crown in the chest", lambda y, st: y["crowns_all"] >= 1),
+    ("four leaves", "clover", "a four-leaf clover", lambda y, st: st["found"] >= 1),
+    ("hoarder", "chest", "100 chest items", lambda y, st: y["items_all"] >= 100),
+    ("on fire", "flame", "a 7-day streak", lambda y, st: y["longest_all"] >= 7),
+    ("unstoppable", "flame", "100-day streak", lambda y, st: y["longest_all"] >= 100),
+    ("2K commits", "cup", "2,000 commits", lambda y, st: st["stats"]["commits"] >= 2000),
+    ("castle", "castle", "5,000 commits", lambda y, st: st["stats"]["commits"] >= 5000),
+    ("polyglot", "globe", "5 languages", lambda y, st: y["langs"] >= 5),
+    ("reviewer", "magnifier", "50 code reviews", lambda y, st: st["stats"].get("reviews", 0) >= 50),
+    ("PR machine", "merge", "100 pull requests", lambda y, st: st["stats"]["prs"] >= 100),
+    ("big day", "lightning", "20 in one day", lambda y, st: y["best_all"] >= 20),
+    ("rising star", "star", "10 stars on repos", lambda y, st: st["stats"]["stars"] >= 10),
+]
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
+
+
+def year_data(st):
+    """Everything the year card and the trophy shelf need, from the contribution calendar."""
+    import datetime as _dt
+    today = st["today"]
+    Y = today.year if today.month > 1 else today.year - 1
+    days = (st.get("calendar") or {}).get("days") or []
+    yd = [(ds, c) for ds, c in days if ds.startswith(str(Y))]
+    months = [0] * 12
+    wk = [0] * 7
+    for ds, c in yd:
+        d = _dt.date.fromisoformat(ds)
+        months[d.month - 1] += c
+        wk[d.weekday()] += c
+
+    def streak(ds_list):
+        best = run = 0
+        for _, c in ds_list:
+            run = run + 1 if c else 0
+            best = max(best, run)
+        return best
+    crowns = sum(1 for ds, c in yd if c and loot(ds)[0] == "crown")
+    best = max(yd, key=lambda r: r[1]) if yd else ("", 0)
+    rows, _ = _lang_rows(st)
+    return {
+        "year": Y, "wrapped": today.month in (12, 1),
+        "total": sum(c for _, c in yd), "active": sum(1 for _, c in yd if c), "months": months,
+        "best": best, "longest": streak(yd), "weekday": WEEKDAYS[wk.index(max(wk))] if any(wk) else "-",
+        "crowns": crowns, "items": sum(1 for _, c in yd if c),
+        "top_lang": rows[0]["name"].lower() if rows else "-",
+        "langs": sum(1 for r in rows if r["name"] != "other" and r["pct"] >= 1),
+        "crowns_all": sum(1 for ds, c in days if c and loot(ds)[0] == "crown"),
+        "items_all": sum(1 for _, c in days if c),
+        "longest_all": max(streak(days), (st.get("calendar") or {}).get("longest", 0)),
+        "best_all": max((c for _, c in days), default=0),
+    }
+
+
+def wrapped_card(st):
+    """Year in review: months as voxel columns + six numbers. 'wrapped' in Dec/Jan, 'so far' the rest of the year."""
+    W, H = 1200, 420
+    night = st["phase"] == "night"
+    ink = "#f3eee6" if night else INK
+    sub = "#c9c4dc" if night else shade(INK, 1.9)
+    y = year_data(st)
+    b = []
+    num, nw = block_name(str(y["year"]), 44, 104, 10, st)
+    b.append(num)
+    t, _ = text("wrapped" if y["wrapped"] else "so far", 60 + nw, 96, 40, ink, kind="title"); b.append(t)
+    t, _ = text("a year of blocks, month by month", 46, 134, 18, sub, kind="mono"); b.append(t)
+    # months as columns
+    k = 30
+    ox, oy = 66, 360
+    P = lambda x, yy, z: (ox + x * k - yy * .38 * k, oy + yy * .5 * k - z * k)  # noqa: E731
+    mx = max(y["months"]) or 1
+    bm = y["months"].index(max(y["months"]))
+    d = .85 if night else 1
+    cur = st["today"].month - 1 if not y["wrapped"] or st["today"].month == 12 else 11
+    for i, m in enumerate(y["months"]):
+        h = .25 + 5.2 * m / mx
+        x0 = i * 1.32
+        future = (st["today"].year == y["year"]) and i > st["today"].month - 1
+        c = GREENS[min(3, int(4 * m / (mx + 1)))] if m else "#d9d3e6"
+        if future:
+            c = "#e6e1ef" if not night else "#4a4870"
+        b.append(ibox(P, x0, 0, 0, 1, 1, h, *_C(c, d)))
+        if m and not future:
+            b.append(ibox(P, x0, 0, h - .18, 1, 1, .18, *_C(shade(c, 1.08), d)))
+        lx, ly = P(x0 + .5, 1, 0)
+        t, _ = text(MONTHS[i], lx - 4, ly + 26, 14, ink if i == bm else sub, "middle", "monoB" if i == bm else "mono"); b.append(t)
+        if i == bm and m:
+            cx, cy = P(x0 + .5, .5, h)
+            b.append(f'<circle cx="{cx:.1f}" cy="{cy - 20:.1f}" r="30" fill="url(#halo)" class="glow"/>'
+                     f'<g class="hover">{sprite("crown", cx - 15, cy - 40, 3)}</g>')
+            t, _ = text(str(m), cx, cy - 46, 15, ink, "middle", "monoB"); b.append(t)
+    # numbers
+    bd = y["best"]
+    best_day = dt.date.fromisoformat(bd[0]).strftime("%b %-d").lower() if bd[0] else "-"
+    tiles = [(f"{y['total']:,}", "contributions"), (f"{y['active']}", "days keko was happy"),
+             (f"{bd[1]}", f"best day · {best_day}"), (f"{y['longest']} days", "longest streak"),
+             (y["weekday"], "favourite day"), (y["top_lang"], "top language")]
+    for i, (val, lab) in enumerate(tiles):
+        col, row = i % 2, i // 2
+        x, yy = 640 + col * 268, 52 + row * 102
+        b.append(f'<rect x="{x}" y="{yy}" width="252" height="88" rx="14" fill="{"#ffffff" if not night else "#2c2f5a"}" fill-opacity="{.5 if not night else .6}"/>')
+        t, _ = text(val, x + 20, yy + 46, 28, ink, kind="monoB"); b.append(t)
+        t, _ = text(lab, x + 20, yy + 72, 15, sub, kind="mono"); b.append(t)
+    t, _ = text(f"chest: {y['items']} items · {y['crowns']} crown{'s' if y['crowns'] != 1 else ''} · {st['found']} four-leaf",
+                640, 384, 16, sub, kind="mono"); b.append(t)
+    return svg(W, H, "".join(b), f"{y['year']} in review", card_sky(st))
+
+
+def trophy_card(st):
+    """A shelf of trophies. Locked ones are silhouettes with a hint of what unlocks them."""
+    W, H = 1200, 430
+    night = st["phase"] == "night"
+    ink = "#f3eee6" if night else INK
+    sub = "#c9c4dc" if night else shade(INK, 1.9)
+    y = year_data(st)
+    got = [t[3](y, st) for t in TROPHIES]
+    b = []
+    t, _ = text("trophy shelf", 40, 58, 34, ink, kind="title"); b.append(t)
+    t, _ = text(f"{sum(got)} of {len(TROPHIES)} · the rest are still ???", 40, 90, 18, sub, kind="mono"); b.append(t)
+    d = .85 if night else 1
+    wood = "#a8744c"
+    for row in range(2):
+        sy = 240 + row * 164
+        # the plank: front and top
+        b.append(f'<path d="M34 {sy - 10} L1166 {sy - 10} L1176 {sy} L44 {sy}Z" fill="{shade(wood, 1.12 * d)}"/>'
+                 f'<rect x="44" y="{sy}" width="1132" height="14" fill="{shade(wood, d)}"/>'
+                 f'<rect x="44" y="{sy + 14}" width="1132" height="5" fill="{shade(wood, .7 * d)}"/>')
+        for k in (58, 1158):
+            b.append(f'<path d="M{k} {sy + 14} l-8 26 h10 l6 -26z" fill="{shade(wood, .75 * d)}"/>')
+    for i, (name, spr, hint, _) in enumerate(TROPHIES):
+        col, row = i % 6, i // 6
+        cx, base = 134 + col * 186, 230 + row * 164
+        ok = got[i]
+        if ok:
+            b.append(f'<circle cx="{cx}" cy="{base - 46}" r="40" fill="url(#halo)" opacity=".7"/>')
+        # pedestal
+        ped = "#efe6d6" if ok else "#b9b3c6"
+        b.append(f'<rect x="{cx - 26}" y="{base - 16}" width="52" height="16" rx="3" fill="{shade(ped, d)}"/>'
+                 f'<rect x="{cx - 26}" y="{base - 16}" width="52" height="5" rx="2" fill="{shade(ped, 1.06 * d)}"/>')
+        hov = ' class="hover"' if ok else ""
+        b.append(f'<g{hov} style="animation-delay:{-i * .4:.1f}s">{sprite(spr, cx - 25, base - 74, 5, silhouette=not ok, night=night)}</g>')
+        if ok:
+            b.append(sparkle(cx + 26, base - 74, 4, -i * .3))
+        lab_y = base - 92
+        if ok:
+            t, _ = text(name, cx, lab_y, 16, ink, "middle", "monoB"); b.append(t)
+        else:
+            t, _ = text("???", cx, lab_y - 18, 16, sub, "middle", "mono"); b.append(t)
+            t, _ = text(hint, cx, lab_y, 13, sub, "middle", "mono"); b.append(t)
+    return svg(W, H, "".join(b), f"trophy shelf: {sum(got)} of {len(TROPHIES)}", card_sky(st))

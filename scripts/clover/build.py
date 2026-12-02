@@ -12,6 +12,7 @@ import base64
 import datetime as dt
 import hashlib
 import json
+import re
 import os
 import sys
 import urllib.request
@@ -28,6 +29,8 @@ LUCK_START = dt.date(2026, 11, 13)
 LUCK_ODDS = 10
 BISHKEK = dt.timezone(dt.timedelta(hours=6))
 LINKS = [("telegram", "erk_bilim"), ("linkedin", "bilim-erkinbekov"), ("instagram", "esoatna")]
+NOW = [("building", "devio"), ("shipping", "client work"),
+       ("studying", "CS @ International University of Kyrgyzstan"), ("prefers", "writing code > talking about code")]
 
 
 def _get(url, headers, body=None):
@@ -338,20 +341,32 @@ def main():
                   "today": today.isoformat(), "next_in": nxt, "searched": (today - LUCK_START).days + 1}
     out = {
         "header.svg": world.header(st),
+        "now.svg": world.now_card(st, NOW),
         "stats.svg": world.stats_card(st),
-        "repos.svg": world.archipelago_card(st), "land.svg": world.terrain_card(st), "train.svg": world.train_card(st), "chest.svg": world.chest_card(st), "langs.svg": world.strata_card(st),
+        "time.svg": world.time_card(st),
+        "wrapped.svg": world.wrapped_card(st),
+        "langs.svg": world.strata_card(st),
+        "chest.svg": world.chest_card(st),
+        "trophies.svg": world.trophy_card(st),
         "footer.svg": world.garden_footer(st),
         "divider.svg": world.divider(),
-        "time.svg": world.time_card(st),
     }
     for kind, handle in LINKS:
         out[f"link-{kind}.svg"] = world.link_button(kind, handle, st)
     os.makedirs(a.out, exist_ok=True)
     for name, svg in out.items():
         with open(os.path.join(a.out, name), "w", encoding="utf-8", newline="\n") as f:
-            f.write(svg)
+            f.write(minify(svg))
     print(f"{today} {phase} {st['season']} weather={st['weather']} lucky={is_lucky} found={found} "
           f"level={st['level']} holiday={st['holiday']} rare={sorted(st['rare'])}")
+
+
+def minify(svg):
+    """Halve the file size: one decimal is plenty at this scale, and the stylesheet needs no indentation."""
+    svg = re.sub(r"(\d+\.\d)\d+", r"\1", svg)
+    svg = re.sub(r"(\d)\.0(?=[^\d])", r"\1", svg)
+    svg = re.sub(r"\n\s*", "", svg)
+    return svg
 
 
 def world_season(month):
