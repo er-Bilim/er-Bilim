@@ -1,6 +1,6 @@
 {
   "stats": {
-    "commits": 2204,
+    "commits": 2207,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
@@ -35,7 +35,7 @@
     "total": "54 hrs 35 mins",
     "all_time": "1,908 hrs 25 mins"
   },
-  "weekly": 38,
+  "weekly": 39,
   "repo": "nowish",
   "repos": [
     {
@@ -1543,10 +1543,10 @@
       ],
       [
         "2026-12-03",
-        3
+        6
       ]
     ],
-    "total": 2285,
+    "total": 2288,
     "streak": 15,
     "longest": 79
   },
@@ -1596,7 +1596,7 @@
       },
       {
         "name": "Python",
-        "bytes": 464025,
+        "bytes": 489264,
         "color": "#3572A5",
         "repos": 14
       },
