@@ -1,6 +1,6 @@
 {
   "stats": {
-    "commits": 2208,
+    "commits": 2214,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
@@ -35,7 +35,7 @@
     "total": "54 hrs 35 mins",
     "all_time": "1,908 hrs 25 mins"
   },
-  "weekly": 41,
+  "weekly": 46,
   "repo": "nowish",
   "repos": [
     {
@@ -1543,10 +1543,14 @@
       ],
       [
         "2026-12-03",
-        8
+        14
+      ],
+      [
+        "2026-12-04",
+        0
       ]
     ],
-    "total": 2290,
+    "total": 2296,
     "streak": 15,
     "longest": 79
   },
@@ -1596,9 +1600,9 @@
       },
       {
         "name": "Python",
-        "bytes": 489264,
+        "bytes": 514582,
         "color": "#3572A5",
-        "repos": 14
+        "repos": 15
       },
       {
         "name": "JavaScript",
@@ -1655,7 +1659,7 @@
         "repos": 2
       }
     ],
-    "repos": 90,
-    "private": 83
+    "repos": 91,
+    "private": 84
   }
 }
