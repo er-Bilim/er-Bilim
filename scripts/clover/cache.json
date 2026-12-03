@@ -35,7 +35,7 @@
     "total": "54 hrs 35 mins",
     "all_time": "1,908 hrs 25 mins"
   },
-  "weekly": 39,
+  "weekly": 40,
   "repo": "nowish",
   "repos": [
     {
@@ -1543,10 +1543,10 @@
       ],
       [
         "2026-12-03",
-        6
+        7
       ]
     ],
-    "total": 2288,
+    "total": 2289,
     "streak": 15,
     "longest": 79
   },
