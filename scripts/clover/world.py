@@ -2303,12 +2303,39 @@ def strata_card(st):
     out.append(f'<circle cx="{dx_:.1f}" cy="{dy_ + 14:.1f}" r="1.8" fill="{p["water"]}" class="drip"/>')
     z = 0.0
     mids = []
+    bounds_z = [0.0]
+    for h in hs:
+        bounds_z.append(bounds_z[-1] - h)
+    STEP = .5
+    nper = int(round((X + Y) / STEP))
+
+    def off(k, n):   # stepped wobble of boundary k at perimeter step n (top and bottom of the block stay flat)
+        if k == 0 or k == len(hs):
+            return 0.0
+        amp = min(.24, hs[k - 1] * .3, hs[k] * .3)
+        hsh = (k * 2654435761 ^ n * 40503) & 0xffff
+        return amp * ((hsh % 5) - 2) / 2
+
+    def edge(k, face):   # points along boundary k on one face, as (x, y, z)
+        pts = []
+        rng = range(0, int(round(X / STEP))) if face == "py" else range(int(round(X / STEP)), nper)
+        for n in rng:
+            zz = bounds_z[k] + off(k, n)
+            if face == "py":
+                a_, b_ = n * STEP, (n + 1) * STEP
+                pts += [(a_, Y, zz), (b_, Y, zz)]
+            else:
+                a_, b_ = Y - (n * STEP - X), Y - ((n + 1) * STEP - X)
+                pts += [(X, a_, zz), (X, b_, zz)]
+        return pts
     for li, (r, h) in enumerate(zip(rows, hs)):
         z0 = -z - h
         c = mix(r["color"], "#efe6d8", .18)
         top_, py_, px_ = _C(c, dim)
-        out.append(f'<path d="{poly([P(0, Y, z0), P(X, Y, z0), P(X, Y, z0 + h), P(0, Y, z0 + h)])}" fill="{py_}"/>'
-                   f'<path d="{poly([P(X, 0, z0), P(X, Y, z0), P(X, Y, z0 + h), P(X, 0, z0 + h)])}" fill="{px_}"/>')
+        for face, col in (("py", py_), ("px", px_)):
+            upper, lower = edge(li, face), edge(li + 1, face)
+            out.append(f'<path d="{poly([P(*q) for q in upper + lower[::-1]])}" fill="{col}"/>')
+            out.append(f'<path d="M' + " L".join(f"{P(*q)[0]:.1f} {P(*q)[1]:.1f}" for q in lower) + f'" stroke="{shade(c, .55)}" stroke-width="1.3" fill="none" opacity=".55"/>')
         lr = random.Random(r["name"])
         # sediment lines
         for k in range(int(h * 1.6)):
@@ -2325,11 +2352,22 @@ def strata_card(st):
         if h * s >= 15:
             fx, fy = P(lr.uniform(1.2, X - 2.6), Y, z0 + h / 2)
             out.append(_fossil(r["name"], fx - 8, fy - 6 + 5, 2 if h * s < 26 else 2.6, c))
-        out.append(f'<path d="M{P(0, Y, z0)[0]:.1f} {P(0, Y, z0)[1]:.1f} L{P(X, Y, z0)[0]:.1f} {P(X, Y, z0)[1]:.1f} L{P(X, 0, z0)[0]:.1f} {P(X, 0, z0)[1]:.1f}" stroke="{shade(c, .55)}" stroke-width="1.2" fill="none" opacity=".6"/>')
         if li == 0:   # a small mine in the top layer: tunnel, rails and a lantern
             m0, m1 = P(X, 2.4, z0 + .25), P(X, 3.6, z0 + .25)
             tx_, ty_ = P(X, 3.0, z0 + .25)
             out.append(f'<path d="M{m0[0]:.1f} {m0[1]:.1f} L{m1[0]:.1f} {m1[1]:.1f} L{m1[0]:.1f} {m1[1] - 18:.1f} Q{tx_:.1f} {ty_ - 30:.1f} {m0[0]:.1f} {m0[1] - 18:.1f}Z" fill="#241c2e"/>')
+            zl = z0 + .25
+            out.append(ibox(P, X, 2.2, zl - .2, 1.7, 1.6, .2, *_C("#9c7049", dim)))
+            r0_, r1_ = P(X, 2.65, zl), P(X + 1.7, 2.65, zl)
+            r2_, r3_ = P(X, 3.35, zl), P(X + 1.7, 3.35, zl)
+            out.append(f'<path d="M{r0_[0]:.1f} {r0_[1]:.1f} L{r1_[0]:.1f} {r1_[1]:.1f} M{r2_[0]:.1f} {r2_[1]:.1f} L{r3_[0]:.1f} {r3_[1]:.1f}" stroke="#8f8aa0" stroke-width="1.6"/>')
+            out.append(ibox(P, X + .45, 2.45, zl + .12, 1.05, 1.1, .7, *_C("#7d7684", dim)))
+            for k, (gx, gy) in enumerate([(.55, 2.6), (.95, 2.95), (.6, 3.15), (1.05, 2.55)]):
+                gc = rows[k % len(rows)]["color"]
+                out.append(ibox(P, X + gx, gy, zl + .82, .32, .32, .3, *_C(mix(gc, "#ffffff", .2), dim)))
+            for wx in (X + .6, X + 1.3):
+                wcx, wcy = P(wx, 3.56, zl + .14)
+                out.append(f'<circle cx="{wcx:.1f}" cy="{wcy:.1f}" r="3" fill="#3a3350"/>')
             lx_, ly_ = P(X, 2.15, z0 + 1.35)
             out.append(f'<circle cx="{lx_:.1f}" cy="{ly_:.1f}" r="{14 if night else 9}" fill="url(#halo)" class="glow"/>'
                        f'<rect x="{lx_ - 2.5:.1f}" y="{ly_ - 3:.1f}" width="5" height="6" rx="1" fill="#ffd884" stroke="#5a3a22" stroke-width="1"/>')
@@ -2346,6 +2384,28 @@ def strata_card(st):
     # top: grass, tree, flowers, a clover, a little signpost
     grass = mix(p["top"], "#9fd38a", .6) if st["season"] == "autumn" else p["top"]
     out.append(ibox(P, 0, 0, 0, X, Y, .6, *_C(grass, dim)))
+    # a little cabin at the back corner, warm window, smoke
+    out.append(ibox(P, .5, .4, .6, 2.2, 1.9, 1.4, *_C("#efe2c8", dim)))
+    for k, (ins, dz) in enumerate([(0, .45), (.35, .4), (.7, .35)]):
+        out.append(ibox(P, .3 + ins, .25, 2 + sum((.45, .4, .35)[:k]), 2.6 - 2 * ins, 2.2, dz, *_C(shade("#b8573f", 1 - .04 * k), dim)))
+    out.append(ibox(P, 2.1, .7, 2.6, .3, .3, .8, *_C("#8c7f7a", dim)))
+    smx, smy = P(2.25, .85, 3.5)
+    out.append("".join(f'<circle cx="{smx:.1f}" cy="{smy:.1f}" r="4" fill="{"#f1eef6" if not night else "#8d88a6"}" class="puff2" style="animation-delay:{k_ * 1.1:.1f}s"/>' for k_ in range(3)))
+    wl = "#ffd98a" if night or st["phase"] == "evening" else "#cfe6f0"
+    out.append(f'<path d="{poly([P(1.2, 2.31, 1.1), P(1.9, 2.31, 1.1), P(1.9, 2.31, 1.7), P(1.2, 2.31, 1.7)])}" fill="{wl}" stroke="#7a5238" stroke-width="1.2"/>')
+    out.append(f'<path d="{poly([P(2.71, .9, .6), P(2.71, 1.5, .6), P(2.71, 1.5, 1.5), P(2.71, .9, 1.5)])}" fill="#7a5238"/>')
+    if night or st["phase"] == "evening":
+        gx_, gy_ = P(1.55, 2.4, 1.4)
+        out.append(f'<circle cx="{gx_:.1f}" cy="{gy_:.1f}" r="16" fill="url(#warm)" class="glow"/>')
+    # a spring at the back edge pouring down the side
+    wx0, wy0 = P(X, .35, .6)
+    wx1, wy1 = P(X, .95, .6)
+    fall = total_h + .6
+    out.append(f'<path d="M{wx0:.1f} {wy0:.1f} L{wx1:.1f} {wy1:.1f} L{wx1:.1f} {wy1 + fall * s:.1f} L{wx0:.1f} {wy0 + fall * s:.1f}Z" fill="{p["water"]}" opacity=".75"/>')
+    for k in range(3):
+        xk = wx0 + (wx1 - wx0) * (k + .5) / 3
+        yk = wy0 + (wy1 - wy0) * (k + .5) / 3
+        out.append(f'<path d="M{xk:.1f} {yk:.1f} V{yk + fall * s:.1f}" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="8 14" class="pour" style="animation-delay:{-k * .3:.1f}s" opacity=".7"/>')
     out.append(ibox(P, 5, 1.2, .6, .5, .5, 1.8, *_C(shade(p["side"][1], 1.05), dim)))
     crown = p["crown"] if st["season"] != "winter" else "#f4f7fd"
     out.append(ibox(P, 4.3, .5, 2.3, 1.9, 1.9, 1.5, *_C(crown, dim)))
@@ -2355,7 +2415,7 @@ def strata_card(st):
         out.append(f'<path d="M{qx:.1f} {qy:.1f} v-6" stroke="{shade(p["leaf"], .8)}" stroke-width="1.3"/><circle cx="{qx:.1f}" cy="{qy - 7:.1f}" r="2.2" fill="{["#f5a9bf", "#ffd884", "#ffffff", "#c9a7f0"][int(fx * 3) % 4]}"/>')
     cx_, cy_ = P(2.2, 2.2, .6)
     out.append(f'<g class="sway2">{standing_clover(cx_, cy_, 6, p["leaf"], 4, 14)}</g>')
-    sx_, sy_ = P(.9, 3.1, .6)
+    sx_, sy_ = P(3.6, 3.7, .6)
     out.append(f'<rect x="{sx_ - 1.2:.1f}" y="{sy_ - 18:.1f}" width="2.4" height="18" fill="#7a5a46"/><path d="M{sx_ - 13:.1f} {sy_ - 22:.1f} h22 l5 5 l-5 5 h-22z" fill="#c99a6a" stroke="#7a5a46" stroke-width="1"/>')
     t, _ = text("code", sx_ - 2, sy_ - 13, 9, INK, "middle", "monoB"); out.append(t)
     # around it: a cloud, a few birds and a tiny islet with a windmill, so the left side isn't empty
@@ -2471,65 +2531,98 @@ def _wrap(s, n):
 
 
 def now_card(st, notes):
-    """A cork board with four pinned notes: what I'm building, shipping, studying, and what I prefer."""
-    W, H = 1200, 250
+    """A cork board: a tear-off calendar with today's date, four pinned notes, and a polaroid of keko and piki."""
+    W, H = 1200, 260
     night = st["phase"] == "night"
-    ink = "#f3eee6" if night else INK
-    d = .8 if night else 1
+    d = .82 if night else 1
     wood, cork = shade("#a8744c", d), shade("#d8b48a", d)
     b = []
-    # frame + cork
-    b.append(f'<rect x="28" y="22" width="1144" height="206" rx="14" fill="{wood}"/>'
-             f'<rect x="28" y="22" width="1144" height="206" rx="14" fill="none" stroke="{shade(wood, .7)}" stroke-width="2"/>')
-    for k in range(5):
-        y = 30 + k * 2
-    b.append(f'<rect x="44" y="38" width="1112" height="174" rx="6" fill="{cork}"/>')
+    b.append(f'<rect x="26" y="20" width="1148" height="220" rx="14" fill="{wood}"/>'
+             f'<rect x="26" y="20" width="1148" height="220" rx="14" fill="none" stroke="{shade(wood, .7)}" stroke-width="2"/>'
+             f'<rect x="32" y="24" width="1136" height="4" rx="2" fill="{shade(wood, 1.15)}"/>')
+    for (x, y) in [(38, 32), (1162, 32), (38, 228), (1162, 228)]:   # screws in the corners
+        b.append(f'<circle cx="{x}" cy="{y}" r="4" fill="{shade("#c9c3cf", d)}"/><path d="M{x - 2.5} {y} h5" stroke="{shade("#7d7684", d)}" stroke-width="1.2"/>')
+    for y in (30, 232):
+        b.append(f'<path d="M48 {y} H1152" stroke="{shade(wood, .82)}" stroke-width="1.2" stroke-dasharray="40 14 90 22" opacity=".7"/>')
+    b.append(f'<rect x="44" y="40" width="1112" height="180" rx="6" fill="{cork}"/>')
     rnd = random.Random(4)
-    dots = "".join(f'<circle cx="{rnd.uniform(48, 1152):.0f}" cy="{rnd.uniform(42, 208):.0f}" r="{rnd.uniform(.8, 1.8):.1f}"/>' for _ in range(220))
-    b.append(f'<g fill="{shade(cork, .78)}" opacity=".55">{dots}</g>')
-    for y in (30, 220):   # wood grain on the frame
-        b.append(f'<path d="M40 {y} H1160" stroke="{shade(wood, .82)}" stroke-width="1.2" stroke-dasharray="40 14 90 22" opacity=".7"/>')
-    # title chalked on the cork
-    t, _ = text("now", 76, 116, 46, shade("#5b3a24", d), kind="title"); b.append(t)
-    t, _ = text("pinned to", 78, 152, 17, shade("#6e4a30", d), kind="mono"); b.append(t)
-    t, _ = text("the board", 78, 174, 17, shade("#6e4a30", d), kind="mono"); b.append(t)
+    b.append(f'<g fill="{shade(cork, .78)}" opacity=".55">' + "".join(f'<rect x="{rnd.uniform(48, 1150):.0f}" y="{rnd.uniform(44, 214):.0f}" width="{rnd.choice([2, 2, 3])}" height="2"/>' for _ in range(260)) + '</g>')
+    b.append(f'<g fill="{shade(cork, 1.08)}" opacity=".6">' + "".join(f'<rect x="{rnd.uniform(48, 1150):.0f}" y="{rnd.uniform(44, 214):.0f}" width="2" height="2"/>' for _ in range(120)) + '</g>')
+    # a coffee ring
+    b.append(f'<circle cx="182" cy="128" r="17" fill="none" stroke="#7a4f30" stroke-width="3" opacity=".22"/>')
+    # title + tear-off calendar
+    t, _ = text("now", 70, 102, 44, shade("#5b3a24", d), kind="title"); b.append(t)
+    today = st["today"]
+    cx0, cy0 = 72, 120
+    b.append(f'<rect x="{cx0 + 3}" y="{cy0 + 4}" width="92" height="86" rx="4" fill="#000" opacity=".16"/>'
+             f'<rect x="{cx0}" y="{cy0}" width="92" height="86" rx="4" fill="#fbf7ef"/>'
+             f'<rect x="{cx0}" y="{cy0}" width="92" height="24" rx="4" fill="#d9453f"/><rect x="{cx0}" y="{cy0 + 18}" width="92" height="6" fill="#d9453f"/>'
+             + "".join(f'<circle cx="{cx0 + 14 + k * 16}" cy="{cy0 + 3}" r="2.6" fill="#5b3a24"/>' for k in range(5)))
+    t, _ = text(today.strftime("%b").lower(), cx0 + 46, cy0 + 18, 15, "#fbf7ef", "middle", "monoB"); b.append(t)
+    t, _ = text(str(today.day), cx0 + 46, cy0 + 66, 34, INK, "middle", "monoB"); b.append(t)
+    t, _ = text(today.strftime("%a").lower(), cx0 + 46, cy0 + 82, 11, shade(INK, 1.7), "middle", "mono"); b.append(t)
+    b.append(f'<path d="M{cx0} {cy0 + 86} l6 3 l6 -3 l6 3 l6 -3 l6 3 l6 -3 l6 3 l6 -3 l6 3 l6 -3 l6 3 l6 -3 l6 3 l6 -3 l2 1" fill="#fbf7ef" stroke="none"/>')
+    # the four notes
     cols = ["#fff1a8", "#ffd6de", "#d6ecff", "#d9f2c9"]
     pins = ["#e0574c", "#4f8fe0", "#5fb36f", "#e6a832"]
     rots = [-2.2, 1.6, -1.1, 2.0]
+    pen = shade(INK, 1.5)
     for i, (label, value) in enumerate(notes[:4]):
-        x, y, w, h = 248 + i * 228, 52, 210, 150
+        x, y, w, h = 232 + i * 188, 54, 172, 154
         cx, cy = x + w / 2, y + h / 2
-        lines = _wrap(value, 14)
+        lines = _wrap(value, 13)
         dn = .9 if night else 1
         body = [f'<rect x="{x + 4}" y="{y + 6}" width="{w}" height="{h}" fill="#000000" opacity=".16" rx="2"/>',
                 f'<path d="M{x} {y} H{x + w} V{y + h - 18} L{x + w - 18} {y + h} H{x}Z" fill="{shade(cols[i], dn)}"/>',
                 f'<path d="M{x + w} {y + h - 18} L{x + w - 18} {y + h - 18} L{x + w - 18} {y + h}Z" fill="{shade(cols[i], .85 * dn)}"/>']
-        t, _ = text(label, x + 16, y + 34, 15, shade(INK, 1.7), kind="mono"); body.append(t)
-        fs = 18 if len(lines) <= 3 else 16
+        body.append("".join(f'<path d="M{x + 12} {y + 70 + k * 23} H{x + w - 12}" stroke="{shade(cols[i], .88 * dn)}" stroke-width="1"/>' for k in range(4)))   # ruled lines
+        t, _ = text(label, x + 14, y + 34, 14, shade(INK, 1.7), kind="mono"); body.append(t)
+        fs = 17 if len(lines) <= 3 else 15
         for k, ln in enumerate(lines[:4]):
-            t, _ = text(ln, x + 16, y + 64 + k * (fs + 7), fs, INK, kind="monoB"); body.append(t)
-        pen = shade(INK, 1.5)
-        if i == 0:   # doodle: three little blocks
-            ci = Iso(x + w - 52, y + h - 62, 9)
+            t, _ = text(ln, x + 14, y + 62 + k * (fs + 6), fs, INK, kind="monoB"); body.append(t)
+        if i == 0:
+            ci = Iso(x + w - 44, y + h - 58, 8)
             for c in [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]:
                 ci.add(*c, *_C("#e9c98f"))
             ci.add(1, 1, 0, *_C("#8fc98f"))
             body.append(ci.render())
-        if i == 1:   # doodle: a paper plane with a dashed trail
-            ax, ay = x + w - 60, y + h - 40
-            body.append(f'<path d="M{ax - 70} {ay + 14} q30 -24 52 -6" stroke="{pen}" stroke-width="1.6" fill="none" stroke-dasharray="4 5"/>'
-                        f'<path d="M{ax - 14} {ay - 2} L{ax + 26} {ay - 18} L{ax + 8} {ay + 10} L{ax + 2} {ay} Z" fill="#ffffff" stroke="{pen}" stroke-width="1.6" stroke-linejoin="round"/>'
-                        f'<path d="M{ax + 2} {ay} L{ax + 26} {ay - 18}" stroke="{pen}" stroke-width="1.2"/>')
-        if i == 3:   # keko's paw print
-            px_, py_ = x + w - 40, y + h - 34
+            body.append(f'<path d="M{x + 14} {y + 128} h40" stroke="#5fb36f" stroke-width="3" stroke-linecap="round"/>'
+                        f'<path d="M{x + 14} {y + 128} h70" stroke="#5fb36f" stroke-width="3" stroke-linecap="round" opacity=".3"/>')
+        if i == 1:
+            ax, ay = x + w - 52, y + h - 40
+            body.append(f'<path d="M{ax - 60} {ay + 14} q26 -22 46 -6" stroke="{pen}" stroke-width="1.6" fill="none" stroke-dasharray="4 5"/>'
+                        f'<path d="M{ax - 12} {ay - 2} L{ax + 24} {ay - 16} L{ax + 8} {ay + 9} L{ax + 2} {ay} Z" fill="#ffffff" stroke="{pen}" stroke-width="1.6" stroke-linejoin="round"/>')
+        if i == 2 and len(lines) <= 3:   # a tiny open book
+            bx_, by_ = x + w - 46, y + h - 36
+            body.append(f'<path d="M{bx_} {by_} q10 -6 20 0 q10 -6 20 0 v14 q-10 -6 -20 0 q-10 -6 -20 0z" fill="#ffffff" stroke="{pen}" stroke-width="1.4"/>'
+                        f'<path d="M{bx_ + 20} {by_} v14" stroke="{pen}" stroke-width="1.2"/>')
+        if i == 3:
+            px_, py_ = x + w - 36, y + h - 30
             body.append(f'<g fill="#a8744c" opacity=".55"><ellipse cx="{px_}" cy="{py_}" rx="7" ry="6"/>'
                         + "".join(f'<circle cx="{px_ + dx}" cy="{py_ + dy}" r="2.6"/>' for dx, dy in [(-7, -8), (-2, -11), (3, -11), (8, -8)]) + '</g>')
-        body.append(f'<circle cx="{cx + 1:.0f}" cy="{y + 12}" r="7" fill="#000000" opacity=".18"/><circle cx="{cx:.0f}" cy="{y + 10}" r="7" fill="{pins[i]}"/>'
-                    f'<circle cx="{cx - 2:.0f}" cy="{y + 8}" r="2.2" fill="#ffffff" opacity=".7"/>')
+        if i == 2:   # washi tape instead of a pin
+            body.append(f'<rect x="{cx - 30:.0f}" y="{y - 8}" width="60" height="18" fill="#f5a9bf" opacity=".75" transform="rotate(-4 {cx:.0f} {y})"/>')
+        else:
+            body.append(f'<circle cx="{cx + 1:.0f}" cy="{y + 12}" r="7" fill="#000000" opacity=".18"/><circle cx="{cx:.0f}" cy="{y + 10}" r="7" fill="{pins[i]}"/>'
+                        f'<circle cx="{cx - 2:.0f}" cy="{y + 8}" r="2.2" fill="#ffffff" opacity=".7"/>')
         b.append(f'<g transform="rotate({rots[i]} {cx:.0f} {cy:.0f})">{"".join(body)}</g>')
-    if st.get("festive"):   # string lights along the top of the frame
+    # polaroid of keko and piki
+    qx, qy, qw, qh = 994, 52, 146, 160
+    pol = [f'<rect x="{qx + 4}" y="{qy + 6}" width="{qw}" height="{qh}" fill="#000" opacity=".18"/>',
+           f'<rect x="{qx}" y="{qy}" width="{qw}" height="{qh}" fill="#fbfaf6"/>',
+           f'<rect x="{qx + 10}" y="{qy + 10}" width="{qw - 20}" height="{qh - 46}" fill="#bfe3f0"/>',
+           f'<rect x="{qx + 10}" y="{qy + 70}" width="{qw - 20}" height="{qh - 106}" fill="#8fcf7c"/>']
+    PD = lambda x_, y_, z: (qx + 54 + (x_ - y_) * 2.7, qy + 64 + (x_ + y_) * 1.35 - z * 2.7)  # noqa: E731
+    PCt = lambda x_, y_, z: (qx + 108 + (x_ - y_) * 2.7, qy + 82 + (x_ + y_) * 1.35 - z * 2.7)  # noqa: E731
+    pol.append(f'<clipPath id="polclip"><rect x="{qx + 10}" y="{qy + 10}" width="{qw - 20}" height="{qh - 46}"/></clipPath>')
+    pol.append(f'<g clip-path="url(#polclip)"><circle cx="{qx + 112}" cy="{qy + 28}" r="10" fill="#ffe49a"/>'
+               f'{dog(PD, 2.7, "happy", False, hat=st.get("hats"))}{cat(PCt, 2.7, "happy", False, hat=st.get("hats"))}</g>')
+    t, _ = text(f"{DOG_NAME} & {CAT_NAME}", qx + qw / 2, qy + qh - 14, 14, shade(INK, 1.3), "middle", "mono"); pol.append(t)
+    pol.append(f'<rect x="{qx + qw / 2 - 26:.0f}" y="{qy - 8}" width="52" height="16" fill="#cfe6f0" opacity=".75"/>')
+    b.append(f'<g transform="rotate(3 {qx + qw / 2} {qy + qh / 2})">{"".join(pol)}</g>')
+    if st.get("festive"):
         bulbs = ["#ffd98a", "#f28b82", "#9fd0ec", "#a8e0a0"]
-        pts = [(40 + k * 40, 26 + 7 * math.sin(k * .9)) for k in range(30)]
+        pts = [(40 + k * 40, 24 + 7 * math.sin(k * .9)) for k in range(29)]
         b.append('<path d="' + " ".join(f"{'M' if k == 0 else 'L'}{x:.0f} {y:.1f}" for k, (x, y) in enumerate(pts)) + '" stroke="#3a3350" stroke-width="1.2" fill="none"/>')
         for k, (x, y) in enumerate(pts):
             b.append(f'<circle cx="{x:.0f}" cy="{y + 4:.1f}" r="3.4" fill="{bulbs[k % 4]}" class="tw" style="animation-delay:{-(k % 6) * .35:.1f}s"/>')
@@ -2661,44 +2754,79 @@ def wrapped_card(st):
 
 
 def trophy_card(st):
-    """A shelf of trophies. Locked ones are silhouettes with a hint of what unlocks them."""
-    W, H = 1200, 430
+    """A wooden cabinet of trophies. Locked ones sit under glass domes, with what opens them written on the shelf."""
+    W, H = 1200, 450
     night = st["phase"] == "night"
     ink = "#f3eee6" if night else INK
     sub = "#c9c4dc" if night else shade(INK, 1.9)
     y = year_data(st)
     got = [t[3](y, st) for t in TROPHIES]
+    d = .82 if night else 1
+    wood, dark, brass = shade("#a8744c", d), shade("#6e4630", d), "#d9b24c"
     b = []
     t, _ = text("trophy shelf", 40, 58, 34, ink, kind="title"); b.append(t)
-    t, _ = text(f"{sum(got)} of {len(TROPHIES)} · the rest are still ???", 40, 90, 18, sub, kind="mono"); b.append(t)
-    d = .85 if night else 1
-    wood = "#a8744c"
-    for row in range(2):
-        sy = 240 + row * 164
-        # the plank: front and top
-        b.append(f'<path d="M34 {sy - 10} L1166 {sy - 10} L1176 {sy} L44 {sy}Z" fill="{shade(wood, 1.12 * d)}"/>'
-                 f'<rect x="44" y="{sy}" width="1132" height="14" fill="{shade(wood, d)}"/>'
-                 f'<rect x="44" y="{sy + 14}" width="1132" height="5" fill="{shade(wood, .7 * d)}"/>')
-        for k in (58, 1158):
-            b.append(f'<path d="M{k} {sy + 14} l-8 26 h10 l6 -26z" fill="{shade(wood, .75 * d)}"/>')
+    t, _ = text(f"{sum(got)} of {len(TROPHIES)} · the rest are still under glass", 40, 90, 18, sub, kind="mono"); b.append(t)
+    X0, X1, TOP = 40, 1160, 118
+    # back panel: vertical planks with a little grain
+    planks = []
+    for k, x in enumerate(range(X0 + 22, X1 - 22, 46)):
+        c = shade(dark, 1.06 if k % 2 else .96)
+        planks.append(f'<rect x="{x}" y="{TOP}" width="46" height="{430 - TOP}" fill="{c}"/>'
+                      f'<path d="M{x + 14} {TOP + 20 + (k * 37) % 60} v40 M{x + 30} {TOP + 120 + (k * 53) % 80} v50" stroke="{shade(c, .85)}" stroke-width="2"/>')
+    b.append("".join(planks))
+    # crown moulding, side posts, feet
+    b.append(f'<rect x="{X0 - 8}" y="{TOP - 16}" width="{X1 - X0 + 16}" height="18" rx="3" fill="{wood}"/>'
+             f'<rect x="{X0 - 8}" y="{TOP - 16}" width="{X1 - X0 + 16}" height="5" rx="2" fill="{shade(wood, 1.15)}"/>'
+             f'<rect x="{X0}" y="{TOP}" width="22" height="{430 - TOP}" fill="{wood}"/><rect x="{X1 - 22}" y="{TOP}" width="22" height="{430 - TOP}" fill="{wood}"/>'
+             f'<rect x="{X0 + 4}" y="{TOP}" width="4" height="{430 - TOP}" fill="{shade(wood, 1.12)}"/><rect x="{X1 - 18}" y="{TOP}" width="4" height="{430 - TOP}" fill="{shade(wood, 1.12)}"/>')
+    # things on top of the cabinet: books, a plant, a candle, piki asleep
+    bx = 760
+    for k, (w_, h_, c) in enumerate([(14, 40, "#c94a44"), (12, 34, "#4f8fe0"), (16, 44, "#5fb36f"), (12, 30, "#e6a832")]):
+        b.append(f'<rect x="{bx}" y="{TOP - 16 - h_}" width="{w_}" height="{h_}" fill="{shade(c, d)}"/><rect x="{bx + 2}" y="{TOP - 10 - h_}" width="{w_ - 4}" height="3" fill="#f3e9d6" opacity=".8"/>')
+        bx += w_ + 2
+    b.append(f'<g transform="rotate(14 {bx + 10} {TOP - 16})"><rect x="{bx + 2}" y="{TOP - 54}" width="14" height="38" fill="{shade("#b07ae0", d)}"/></g>')
+    b.append(f'<path d="M880 {TOP - 16} l4 -26 h28 l4 26z" fill="{shade("#c97a5a", d)}"/>'
+             + "".join(f'<path d="M{898 + dx} {TOP - 42} q{dx * .6} -14 {dx * 1.4} -22" stroke="{shade("#5fb36f", d)}" stroke-width="5" fill="none" stroke-linecap="round"/>' for dx in (-10, 0, 9)))
+    b.append(f'<rect x="958" y="{TOP - 44}" width="10" height="28" rx="2" fill="#f3ece4"/><path d="M963 {TOP - 46} q-4 -6 0 -12 q4 6 0 12z" fill="#ffd884" class="glow"/>')
+    if night:
+        b.append(f'<circle cx="963" cy="{TOP - 52}" r="26" fill="url(#warm)" class="glow"/>')
+    PK = lambda x_, y_, z: (1066 + (x_ - y_) * 7.5, TOP - 36 + (x_ + y_) * 3.75 - z * 7.5)  # noqa: E731
+    b.append(cat(PK, 7.5, "sleep", night, hat=st.get("hats")))
+    if st.get("festive"):
+        bulbs = ["#ffd98a", "#f28b82", "#9fd0ec", "#a8e0a0"]
+        pts = [(X0 + k * 37, TOP + 2 + 8 * abs(math.sin(k * .5))) for k in range(31)]
+        b.append('<path d="' + " ".join(f"{'M' if k == 0 else 'L'}{x:.0f} {y_:.1f}" for k, (x, y_) in enumerate(pts)) + '" stroke="#2b2540" stroke-width="1.2" fill="none"/>')
+        b.append("".join(f'<circle cx="{x:.0f}" cy="{y_ + 4:.1f}" r="3.3" fill="{bulbs[k % 4]}" class="tw" style="animation-delay:{-(k % 6) * .35:.1f}s"/>' for k, (x, y_) in enumerate(pts)))
+    # lamps under the moulding throw soft light on the top shelf
+    for lx in (220, 600, 980):
+        b.append(f'<path d="M{lx - 16} {TOP + 6} L{lx - 150} 262 L{lx + 150} 262 L{lx + 16} {TOP + 6}Z" fill="#fff3c4" opacity="{.16 if night else .1}"/>'
+                 f'<path d="M{lx - 14} {TOP} h28 l-6 9 h-16z" fill="{brass}"/><rect x="{lx - 6}" y="{TOP + 9}" width="12" height="3" fill="#fff3c4"/>')
+    # two shelves
+    for sy in (262, 412):
+        b.append(f'<rect x="{X0 + 22}" y="{sy + 12}" width="{X1 - X0 - 44}" height="8" fill="#000000" opacity=".18"/>'
+                 f'<rect x="{X0 + 14}" y="{sy - 5}" width="{X1 - X0 - 28}" height="6" fill="{shade(wood, 1.16)}"/>'
+                 f'<rect x="{X0 + 14}" y="{sy + 1}" width="{X1 - X0 - 28}" height="12" fill="{wood}"/>')
+    b.append(f'<rect x="{X0 + 6}" y="430" width="34" height="12" rx="2" fill="{dark}"/><rect x="{X1 - 40}" y="430" width="34" height="12" rx="2" fill="{dark}"/>')
+    # trophies
     for i, (name, spr, hint, _) in enumerate(TROPHIES):
         col, row = i % 6, i // 6
-        cx, base = 134 + col * 186, 230 + row * 164
+        cx, base = 152 + col * 179, 257 + row * 150
         ok = got[i]
+        # plinth with a brass nameplate
+        pc = shade("#7a5238", d)
+        b.append(f'<rect x="{cx - 46}" y="{base - 24}" width="92" height="24" rx="2" fill="{pc}"/><rect x="{cx - 46}" y="{base - 24}" width="92" height="5" rx="2" fill="{shade(pc, 1.2)}"/>'
+                 f'<rect x="{cx - 40}" y="{base - 16}" width="80" height="13" rx="2" fill="{brass if ok else shade(brass, .7)}"/>')
+        t, _ = text(name if ok else "???", cx, base - 6, 10, "#3a2a1a", "middle", "monoB"); b.append(t)
         if ok:
-            b.append(f'<circle cx="{cx}" cy="{base - 46}" r="40" fill="url(#halo)" opacity=".7"/>')
-        # pedestal
-        ped = "#efe6d6" if ok else "#b9b3c6"
-        b.append(f'<rect x="{cx - 26}" y="{base - 16}" width="52" height="16" rx="3" fill="{shade(ped, d)}"/>'
-                 f'<rect x="{cx - 26}" y="{base - 16}" width="52" height="5" rx="2" fill="{shade(ped, 1.06 * d)}"/>')
-        hov = ' class="hover"' if ok else ""
-        b.append(f'<g{hov} style="animation-delay:{-i * .4:.1f}s">{sprite(spr, cx - 25, base - 74, 5, silhouette=not ok, night=night)}</g>')
-        if ok:
-            b.append(sparkle(cx + 26, base - 74, 4, -i * .3))
-        lab_y = base - 92
-        if ok:
-            t, _ = text(name, cx, lab_y, 16, ink, "middle", "monoB"); b.append(t)
+            b.append(f'<circle cx="{cx}" cy="{base - 52}" r="38" fill="url(#halo)" opacity=".55"/>')
+            b.append(f'<g class="hover" style="animation-delay:{-i * .4:.1f}s">{sprite(spr, cx - 25, base - 80, 5, night=night)}</g>')
+            b.append(sparkle(cx + 28, base - 78, 4, -i * .3))
         else:
-            t, _ = text("???", cx, lab_y - 18, 16, sub, "middle", "mono"); b.append(t)
-            t, _ = text(hint, cx, lab_y, 13, sub, "middle", "mono"); b.append(t)
+            b.append(sprite(spr, cx - 20, base - 66, 4, silhouette=True, night=night))
+            # glass dome
+            b.append(f'<path d="M{cx - 34} {base - 24} V{base - 62} A34 34 0 0 1 {cx + 34} {base - 62} V{base - 24}Z" fill="#dff1ff" opacity=".28" stroke="#eaf6ff" stroke-opacity=".7" stroke-width="1.6"/>'
+                     f'<path d="M{cx - 22} {base - 34} V{base - 64} A22 22 0 0 1 {cx - 6} {base - 86}" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" fill="none" stroke-linecap="round"/>'
+                     f'<rect x="{cx - 5}" y="{base - 100}" width="10" height="5" rx="2" fill="#eaf6ff" opacity=".8"/>')
+            # what opens it, written on the shelf edge
+            t, _ = text(hint, cx, base + 13, 11, "#f6ead6" if not night else "#e9dcc6", "middle", "mono"); b.append(t)
     return svg(W, H, "".join(b), f"trophy shelf: {sum(got)} of {len(TROPHIES)}", card_sky(st, "wine"))
