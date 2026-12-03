@@ -71,6 +71,7 @@ class Iso:
         self.ox, self.oy, self.s = ox, oy, s
         self.cubes = {}
         self.extra = {}
+        self.mat = {}
 
     def P(self, x, y, z):
         return self.ox + (x - y) * self.s, self.oy + (x + y) * self.s / 2 - z * self.s
@@ -96,14 +97,61 @@ class Iso:
         for (x, y, z) in sorted(self.cubes, key=lambda c: (c[0] + c[1], c[2])):
             top, left, right = self.cubes[(x, y, z)]
             P = self.P
+            h = (x * 73856093 ^ y * 19349663 ^ z * 83492791) & 0xffff
+            tex = self.s >= 9
             if (x, y, z + 1) not in self.cubes:
                 out.append(f'<path d="{poly([P(x, y, z + 1), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)])}" fill="{top}"/>')
+                if tex:   # a couple of lighter / darker pixels so blocks read as textured, not flat
+                    u, v = .15 + (h % 5) * .14, .15 + (h // 5 % 5) * .14
+                    out.append(f'<path d="{poly([P(x + u, y + v, z + 1), P(x + u + .2, y + v, z + 1), P(x + u + .2, y + v + .2, z + 1), P(x + u, y + v + .2, z + 1)])}" fill="{shade(top, 1.07)}"/>')
+                    if h & 32:
+                        u2, v2 = (u + .45) % .75 + .05, (v + .3) % .75 + .05
+                        out.append(f'<path d="{poly([P(x + u2, y + v2, z + 1), P(x + u2 + .16, y + v2, z + 1), P(x + u2 + .16, y + v2 + .16, z + 1), P(x + u2, y + v2 + .16, z + 1)])}" fill="{shade(top, .93)}"/>')
             if (x, y + 1, z) not in self.cubes:
                 out.append(f'<path d="{poly([P(x, y + 1, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)])}" fill="{left}"/>')
+                if tex and h & 2:
+                    u, v = .12 + (h >> 4) % 6 * .13, .15 + (h >> 7) % 5 * .14
+                    out.append(f'<path d="{poly([P(x + u, y + 1, z + v), P(x + u + .18, y + 1, z + v), P(x + u + .18, y + 1, z + v + .16), P(x + u, y + 1, z + v + .16)])}" fill="{shade(left, .9)}"/>')
             if (x + 1, y, z) not in self.cubes:
                 out.append(f'<path d="{poly([P(x + 1, y, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x + 1, y, z + 1)])}" fill="{right}"/>')
+                if tex and h & 4:
+                    u, v = .12 + (h >> 9) % 6 * .13, .15 + (h >> 3) % 5 * .14
+                    out.append(f'<path d="{poly([P(x + 1, y + u, z + v), P(x + 1, y + u + .18, z + v), P(x + 1, y + u + .18, z + v + .16), P(x + 1, y + u, z + v + .16)])}" fill="{shade(right, 1.08)}"/>')
+            m = self.mat.get((x, y, z))
+            if m and self.s >= 12:
+                out.append(self._detail(x, y, z, m, top, left, right, h))
             if (x, y, z) in self.extra:
                 out.append(self.extra[(x, y, z)])
+        return "".join(out)
+
+    def _detail(self, x, y, z, m, top, left, right, h):
+        """Material detail on the visible faces: mortar for stone, planks for wood, shingles for roofs, leaves for crowns."""
+        vis = {"top": (x, y, z + 1) not in self.cubes, "py": (x, y + 1, z) not in self.cubes, "px": (x + 1, y, z) not in self.cubes}
+        out = []
+
+        def lines(f, col, rects):
+            d = "".join(self.face(x, y, z, f, *r) for r in rects)
+            out.append(f'<path d="{d}" fill="{col}"/>')
+        for f, base in (("py", left), ("px", right)):
+            if not vis[f]:
+                continue
+            if m == "stone":
+                off = .3 if (x + y + z) % 2 else .6
+                lines(f, shade(base, .88), [(0, .48, 1, .53), (off, 0, off + .05, .48), ((off + .45) % .9, .53, (off + .45) % .9 + .05, 1)])
+            elif m == "wood":
+                lines(f, shade(base, .86), [(0, .32, 1, .35), (0, .65, 1, .68)])
+            elif m == "roof":
+                lines(f, shade(base, .84), [(0, .3, 1, .36), (0, .64, 1, .7)])
+            elif m == "leaf":
+                lines(f, shade(base, 1.1), [(.15 + (h >> 2) % 4 * .15, .5, .3 + (h >> 2) % 4 * .15, .65), (.55, .2 + (h >> 5) % 3 * .1, .7, .32 + (h >> 5) % 3 * .1)])
+                lines(f, shade(base, .86), [(.2 + (h >> 4) % 3 * .2, .12, .32 + (h >> 4) % 3 * .2, .24)])
+            elif m == "earth":
+                lines(f, shade(base, .86), [(.2 + (h % 4) * .15, .3 + (h >> 3) % 3 * .2, .3 + (h % 4) * .15, .38 + (h >> 3) % 3 * .2)])
+        if vis["top"] and m == "leaf":
+            lines("top", shade(top, 1.08), [(.2, .2, .4, .4), (.55, .5, .75, .7)])
+            lines("top", shade(top, .9), [(.6, .15, .75, .3)])
+        if vis["top"] and m == "roof":
+            lines("top", shade(top, .88), [(0, .45, 1, .55)])
         return "".join(out)
 
     def flat_clover(self, cx, cy, z, L, fill, leaves=4):
@@ -262,6 +310,7 @@ def build_island(st, ox=860, oy=118, s=20):
         iso.add(x, y, 0, p["top2"] if rnd.random() < .18 else p["top"], p["side"][0], p["side"][1])
         r2 = (x - 4) ** 2 + (y - 4) ** 2
         iso.add(x, y, -1, p["side"][0], p["side"][0], p["side"][1])
+        iso.mat[(x, y, -1)] = "earth"
         for z, rr in [(-2, 3.7), (-3, 2.8), (-4, 1.9), (-5, 1.0)]:
             if r2 <= rr ** 2:
                 iso.add(x, y, z, shade(p["side"][0], .95), shade(p["side"][0], .8), shade(p["side"][1], .75))
@@ -269,18 +318,28 @@ def build_island(st, ox=860, oy=118, s=20):
 
     def stone(x, y, z):
         iso.add(x, y, z, *STONE)
+        iso.mat[(x, y, z)] = "stone"
         used.add((x, y))
 
     def wood(x, y, z):
         iso.add(x, y, z, "#d9a877", "#b98a5e", "#9c7049")
+        iso.mat[(x, y, z)] = "wood"
         used.add((x, y))
 
     def roof(x, y, z):
         iso.add(x, y, z, p["roof"])
+        iso.mat[(x, y, z)] = "roof"
 
     def window(x, y, z, f, lit=True, shelf=False):
         col = "#ffd98a" if (night or lit) else "#3a3550"
-        iso.put((x, y, z), f'<path d="{iso.face(x, y, z, f, .3, .2, .7, .72)}" fill="{col}"/>')
+        iso.put((x, y, z), f'<path d="{iso.face(x, y, z, f, .26, .16, .74, .76)}" fill="#7a5238"/>'
+                           f'<path d="{iso.face(x, y, z, f, .3, .2, .7, .72)}" fill="{col}"/>')
+        if lit or night:   # curtains + cross bars + a sill
+            iso.put((x, y, z), f'<path d="{iso.face(x, y, z, f, .3, .2, .37, .72)}" fill="#e98d8d" opacity=".85"/>'
+                               f'<path d="{iso.face(x, y, z, f, .63, .2, .7, .72)}" fill="#e98d8d" opacity=".85"/>'
+                               f'<path d="{iso.face(x, y, z, f, .485, .2, .515, .72)}" fill="#7a5238"/>'
+                               f'<path d="{iso.face(x, y, z, f, .3, .445, .7, .475)}" fill="#7a5238"/>'
+                               f'<path d="{iso.face(x, y, z, f, .24, .12, .76, .17)}" fill="#c9a27a"/>')
         if shelf:  # tiny manga spines in the hut window
             for k, c in enumerate(["#e98d8d", "#8fb8de", "#f2d27a", "#b9a6e0"]):
                 iso.put((x, y, z), f'<path d="{iso.face(x, y, z, f, .33 + k * .09, .22, .4 + k * .09, .5)}" fill="{c}"/>')
@@ -324,6 +383,24 @@ def build_island(st, ox=860, oy=118, s=20):
         iso.put((x0 + 1, y0 + 1, 1), f'<path d="{iso.face(x0 + 1, y0 + 1, 1, "py", .3, 0, .7, .85)}" fill="#6b4a36"/>')
         window(x0 + 1, y0, 2, "px", lit=True, shelf=True)
         window(x0, y0 + 1, 2, "py", lit=True)
+        P = iso.P
+        # chimney + smoke
+        iso.put((x0 + 1, y0, 4), ibox(P, x0 + 1.5, y0 + .2, 5, .32, .32, .75, *_C("#9a8c86")) + ibox(P, x0 + 1.46, y0 + .16, 5.7, .4, .4, .12, *_C("#7d706b")))
+        sx_, sy_ = P(x0 + 1.66, y0 + .36, 5.9)
+        iso.put((x0 + 1, y0, 4), "".join(f'<circle cx="{sx_:.1f}" cy="{sy_:.1f}" r="5" fill="{"#f1eef6" if not night else "#8d88a6"}" class="puff2" style="animation-delay:{k * 1.1:.1f}s"/>' for k in range(3)))
+        # porch lantern by the door
+        lx_, ly_ = P(x0 + 1.95, y0 + 2.02, 1.75)
+        iso.put((x0 + 1, y0 + 1, 1), f'<rect x="{lx_ - 2.5:.1f}" y="{ly_ - 3:.1f}" width="5" height="6" rx="1" fill="#ffd884" stroke="#5a3a22" stroke-width="1"/>')
+        if night or st["phase"] == "evening":
+            lights.append(f'<circle cx="{lx_:.0f}" cy="{ly_:.0f}" r="12" fill="url(#warm)" class="glow"/>')
+        # flower box under the front window
+        iso.put((x0, y0 + 1, 2), ibox(P, x0 + .22, y0 + 2, 2.02, .56, .1, .1, *_C("#8a5a3a"))
+                + "".join(f'<circle cx="{P(x0 + .3 + k * .14, y0 + 2.05, 2.15)[0]:.1f}" cy="{P(x0 + .3 + k * .14, y0 + 2.05, 2.15)[1]:.1f}" r="1.8" fill="{c}"/>'
+                          for k, c in enumerate(["#f5a9bf", "#ffd884", "#ffffff", "#c9a7f0"])))
+        if st["season"] == "winter":   # icicles along the eaves
+            for k in range(6):
+                ix_, iy_ = P(x0 + .15 + k * .35, y0 + 2, 3)
+                iso.put((x0 + 1, y0 + 1, 3), f'<path d="M{ix_ - 1.5:.1f} {iy_:.1f} l1.5 {5 + (k % 3) * 2} l1.5 {-5 - (k % 3) * 2}z" fill="#eef6ff"/>')
         if st["season"] == "winter":
             for x, y in [(x0, y0), (x0 + 1, y0)]:
                 iso.put((x, y, 4), f'<path d="{iso.face(x, y, 4, "px", 0, .8, 1, 1)}" fill="#ffffff"/>')
@@ -390,6 +467,7 @@ def build_island(st, ox=860, oy=118, s=20):
             for z in range(1, h + 1):
                 iso.add(x, y, z, shade(p["side"][1], 1.05), shade(p["side"][1], .9), shade(p["side"][1], .8))
             iso.add(x, y, h + 1, p["crown"])
+            iso.mat[(x, y, h + 1)] = "leaf"
             used.add(c)
         elif i == 2 and rnd.random() < .35:  # c++ cliffs
             for z in range(1, rnd.choice([1, 2]) + 1):
@@ -404,6 +482,53 @@ def build_island(st, ox=860, oy=118, s=20):
             else:
                 iso.put((x, y, 0), "".join(f'<path d="M{fx + dx:.1f} {fy:.1f} q{dx * .4:.1f} -5 {dx * .9:.1f} -9" stroke="{shade(p["leaf"], .8)}" '
                                            f'stroke-width="1.5" fill="none" stroke-linecap="round"/>' for dx in (-3, 0, 3)))
+
+    # --- cozy props on what's left of the meadow
+    rc = random.Random(f"cozy{st['level']}")
+    P = iso.P
+    meadow = [c for c in cells if c not in used and (c[0], c[1], 0) in iso.cubes and (c[0], c[1], 1) not in iso.cubes
+              and 1 <= (c[0] - 4) ** 2 + (c[1] - 4) ** 2]
+    rc.shuffle(meadow)
+    kinds = ["lantern", "barrel", "bush", "crate", "mushrooms", "pot", "logs", "lantern", "bush", "rock"]
+    for (x, y), kind in zip(meadow, kinds):
+        u, v = rc.uniform(.25, .55), rc.uniform(.25, .55)
+        bx, by = x + u, y + v
+        if kind == "lantern":
+            m = ibox(P, bx, by, 1, .08, .08, .75, *_C("#5a4a44")) + ibox(P, bx - .07, by - .07, 1.75, .22, .22, .2, *_C("#ffd884"))
+            m += ibox(P, bx - .09, by - .09, 1.95, .26, .26, .06, *_C("#5a4a44"))
+            if night or st["phase"] == "evening":
+                gx_, gy_ = P(bx + .04, by + .04, 1.85)
+                lights.append(f'<circle cx="{gx_:.0f}" cy="{gy_:.0f}" r="14" fill="url(#warm)" class="glow"/>')
+        elif kind == "barrel":
+            m = ibox(P, bx, by, 1, .3, .3, .38, *_C("#a8693d")) + ibox(P, bx - .01, by - .01, 1.1, .32, .32, .05, *_C("#5a4a44")) + ibox(P, bx - .01, by - .01, 1.27, .32, .32, .05, *_C("#5a4a44"))
+        elif kind == "crate":
+            m = ibox(P, bx, by, 1, .32, .32, .3, *_C("#c99a6a")) + ibox(P, bx + .2, by + .05, 1.3, .2, .2, .18, *_C("#d9b07e"))
+        elif kind == "bush":
+            g_ = shade(p["crown"] if st["season"] != "winter" else "#e8eef8", .92)
+            m = ibox(P, bx, by, 1, .42, .36, .26, *_C(g_)) + ibox(P, bx + .1, by + .06, 1.26, .26, .24, .16, *_C(shade(g_, 1.06)))
+            if st["season"] in ("summer", "autumn"):
+                m += "".join(f'<circle cx="{P(bx + dx, by + .37, 1.12 + dz)[0]:.1f}" cy="{P(bx + dx, by + .37, 1.12 + dz)[1]:.1f}" r="1.4" fill="#e0574c"/>' for dx, dz in ((.1, .05), (.25, .12), (.33, .02)))
+        elif kind == "mushrooms":
+            m = ""
+            for dx, dy, h_ in ((0, 0, .18), (.18, .1, .12), (.08, .22, .1)):
+                m += ibox(P, bx + dx + .04, by + dy + .04, 1, .06, .06, h_, *_C("#f3ece4")) + ibox(P, bx + dx, by + dy, 1 + h_, .14, .14, .06, *_C("#e0574c"))
+        elif kind == "pot":
+            m = ibox(P, bx, by, 1, .22, .22, .18, *_C("#c97a5a")) + ibox(P, bx + .04, by + .04, 1.18, .14, .14, .2, *_C(p["leaf"]))
+        elif kind == "logs":
+            m = "".join(ibox(P, bx, by + k * .14, 1 + (k % 2) * .0, .42, .12, .12, *_C("#9c7049")) for k in range(3)) + ibox(P, bx, by + .07, 1.12, .42, .12, .12, *_C("#8a5a3a"))
+        else:   # rock
+            m = ibox(P, bx, by, 1, .3, .24, .14, *_C("#b8b2c0")) + ibox(P, bx + .06, by + .04, 1.14, .16, .14, .08, *_C("#c9c3cf"))
+        used.add((x, y))
+        iso.put((x, y, 0), m)
+    # stepping stones from the hut door towards the tower
+    for (x, y) in [(5, 4), (6, 4)]:
+        if (x, y, 0) in iso.cubes and (x, y, 1) not in iso.cubes:
+            iso.put((x, y, 0), "".join(f'<path d="{iso.face(x, y, 0, "top", u, v, u + .26, v + .2)}" fill="#cfc8c0"/>' for u, v in ((.1, .4), (.55, .35))))
+    # ivy climbing the tower
+    for (x, y, z, f) in [(3, 2, 1, "px"), (3, 2, 2, "px"), (2, 3, 1, "py")]:
+        for k in range(5):
+            u, v = .1 + ((k * 37 + x * 11 + z * 7) % 70) / 100, .05 + ((k * 23 + z * 13) % 60) / 100
+            iso.put((x, y, z), f'<path d="{iso.face(x, y, z, f, u, v, u + .14, v + .12)}" fill="{shade(p["leaf"], .85 if k % 2 else 1)}"/>')
 
     # --- holiday props
     if st["holiday"] == "halloween":
@@ -792,7 +917,11 @@ def sky_layer(st, W, H, rnd):
     if night:
         for _ in range(60):
             x, y = rnd.uniform(0, W), rnd.uniform(0, H * .55)
-            back.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.choice([.8, 1, 1.3])}" fill="#fff" class="tw" style="animation-delay:{-rnd.uniform(0, 3):.1f}s;animation-duration:{rnd.uniform(2, 5):.1f}s"/>')
+            if rnd.random() < .22:   # a pixel star: a little plus
+                c_ = rnd.choice(["#ffffff", "#ffe9a8", "#cfe3ff", "#ffd0dc"])
+                back.append(f'<path d="M{x - 1:.0f} {y - 4:.0f}h2v3h3v2h-3v3h-2v-3h-3v-2h3z" fill="{c_}" class="tw" style="animation-delay:{-rnd.uniform(0, 3):.1f}s;animation-duration:{rnd.uniform(2, 5):.1f}s"/>')
+            else:
+                back.append(f'<rect x="{x:.0f}" y="{y:.0f}" width="{rnd.choice([1.5, 2, 2.5])}" height="{rnd.choice([1.5, 2, 2.5])}" fill="#fff" class="tw" style="animation-delay:{-rnd.uniform(0, 3):.1f}s;animation-duration:{rnd.uniform(2, 5):.1f}s"/>')
         back.append(moon(st["today"], W - 120, 78, 24))
         if "aurora" in st["rare"]:
             for k, c in enumerate(["#7ee0b5", "#9fd0ec", "#c9a6f0"]):
@@ -1062,7 +1191,21 @@ def header(st):
 
 
 # ---------------------------------------------------------------- cards
-def card_sky(st):
+THEMES = {  # each card gets its own colour, day / night
+    "dusk":   (("#e6e2f6", "#cbc3ec"), ("#262650", "#3b3872")),
+    "teal":   (("#dcf2ee", "#b4dfd6"), ("#14313a", "#1d4a52")),
+    "forest": (("#e4f2da", "#c2e2b2"), ("#17291f", "#234030")),
+    "ocean":  (("#dceaf8", "#b6d3ef"), ("#13223d", "#1b3560")),
+    "sunset": (("#fde9d6", "#f5c6b6"), ("#2c1d3b", "#4a2a4e")),
+    "wine":   (("#f5e2e6", "#e2bcc7"), ("#2c1823", "#482238")),
+    "sage":   (("#e7f0de", "#cde1c1"), ("#1b2928", "#253a39")),
+    "wood":   (("#f1e5d4", "#dfcab0"), ("#28212c", "#3a2d38")),
+}
+
+
+def card_sky(st, theme=None):
+    if theme in THEMES:
+        return THEMES[theme][1] if st["phase"] == "night" else THEMES[theme][0]
     return SKY[st["phase"]] if st["phase"] in ("night",) else DAY_SKY[st["season"]]
 
 
@@ -1096,7 +1239,7 @@ def stats_card(st):
     k = lambda n: f"{n / 1000:g}K" if n >= 1000 else str(n)
     line = f"level {st['level']} · next: {nxt[1]} @ {k(nxt[0])}" if nxt else f"level {st['level']} · all unlocked"
     t, _ = text(line, 300, 326, 20, sub, "middle", kind="mono"); b.append(t)
-    return svg(W, H, "".join(b), "GitHub stats", card_sky(st))
+    return svg(W, H, "".join(b), "GitHub stats", card_sky(st, "dusk"))
 
 
 def districts_card(st):
@@ -1241,7 +1384,7 @@ def garden_footer(st):
         t, _ = text(f"+{found - 12}", gx + 12 * 30 + 6, 182, 16, sub, kind="mono"); b.append(t)
     if not found:
         t, _ = text("(the garden is empty for now)", 40, 182, 16, sub, kind="mono"); b.append(t)
-    return svg(W, H, "".join(b), "Clover meadow — daily luck", card_sky(st))
+    return svg(W, H, "".join(b), "Clover meadow — daily luck", card_sky(st, "sage"))
 
 def divider():
     W, H = 1200, 36
@@ -1300,7 +1443,7 @@ def time_card(st):
     h_int = int(hours.replace(",", "") or 0)
     days = h_int / 24
     t, _ = text(f"≈ {days:.0f} days of pure coding", W / 2, 300, 20, sub, "middle", "mono"); b.append(t)
-    return svg(W, H, "".join(b), f"{hours} hours of coding, all time", card_sky(st))
+    return svg(W, H, "".join(b), f"{hours} hours of coding, all time", card_sky(st, "teal"))
 
 
 # ---------------------------------------------------------------- rhythm: when the commits happen (replaces the WakaTime languages card)
@@ -1790,6 +1933,17 @@ def cottage(P, v, night, d, garland=False):
     out.append(ibox(P, 0, 0, 0, 11, 8, 6.4, *_C(wall, d)))
     for k, (inset, dz) in enumerate([(0, 1.1), (1.2, 1.1), (2.4, 1.1), (3.6, 1)]):
         out.append(ibox(P, -.4 + inset, -.4, 6.4 + sum(h for _, h in [(0, 1.1), (1.2, 1.1), (2.4, 1.1)][:k]), 11.8 - 2 * inset, 8.8, dz, *_C(shade(roof, 1 - .04 * k), d)))
+    # stone footing, plank lines on the walls, shingle lines on the roof steps
+    fy_ = lambda y, x0, z0, x1, z1: poly([P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)])  # noqa: E731
+    fx_ = lambda x, y0, z0, y1, z1: poly([P(x, y0, z0), P(x, y1, z0), P(x, y1, z1), P(x, y0, z1)])  # noqa: E731
+    out.append(f'<path d="{fy_(8.01, 0, 0, 11, .9)}{fx_(11.01, 0, 0, 8, .9)}" fill="{shade("#b9ad9e", d)}"/>')
+    out.append(f'<path d="{"".join(fy_(8.02, k * 1.1 + (.55 if k % 2 else 0), 0, k * 1.1 + (.55 if k % 2 else 0) + .08, .9) for k in range(10))}" fill="{shade("#8f8478", d)}"/>')
+    out.append(f'<path d="{"".join(fy_(8.01, 0, z, 11, z + .1) + fx_(11.01, 0, z, 8, z + .1) for z in (2, 3.2, 4.4, 5.6))}" fill="{shade(wall, .9 * d)}"/>')
+    acc = 6.4
+    for k, (inset, dz) in enumerate([(0, 1.1), (1.2, 1.1), (2.4, 1.1), (3.6, 1)]):
+        y1, x1 = 8.4, 11.4 - inset
+        out.append(f'<path d="{fy_(y1 + .01, -.4 + inset, acc + dz * .45, x1, acc + dz * .52)}{fx_(x1 + .01, -.4, acc + dz * .45, y1, acc + dz * .52)}" fill="{shade(roof, .82 * d)}"/>')
+        acc += dz
     # chimney + smoke
     out.append(ibox(P, 8.2, 1.2, 8.6, 1.4, 1.4, 3, *_C("#8c7f7a", d)))
     sx, sy = P(8.9, 1.9, 11.8)
@@ -1924,6 +2078,31 @@ def chest_card(st):
     kx, ky = P(cx0 + 5, cy0 + 6.5, 5)
     chest.append(f'<rect x="{kx - 1.5:.1f}" y="{ky - 2:.1f}" width="3" height="5" fill="#5a3a22"/>')
     scene.append("".join(chest))
+    # cozy bits: lanterns along the path, a woodpile, a mailbox, pots by the door, a bench by the pond, bushes, mushrooms
+    warm_on = night or st["phase"] == "evening"
+    for (lx, ly) in [(11.6, 1.5), (11.6, 9)]:
+        scene.append(ibox(P, lx, ly, 0, .45, .45, 4.2, *_C("#4f4248", d)) + ibox(P, lx - .35, ly - .35, 4.2, 1.15, 1.15, 1.1, *_C("#ffd884", d))
+                     + ibox(P, lx - .45, ly - .45, 5.3, 1.35, 1.35, .3, *_C("#4f4248", d)))
+        if warm_on:
+            gx_, gy_ = P(lx + .2, ly + .2, 4.8)
+            scene.append(f'<circle cx="{gx_:.1f}" cy="{gy_:.1f}" r="34" fill="url(#warm)" class="glow"/>')
+    for k in range(4):   # woodpile by the cottage
+        for j_ in range(3 - (k // 2)):
+            scene.append(ibox(P, 11.4, -8 + j_ * 1.05 + (k % 2) * .5, k * .95, 2.8, .95, .95, *_C("#9c7049" if (j_ + k) % 2 else "#8a5a3a", d)))
+    scene.append(ibox(P, -1.6, 1.6, 0, .4, .4, 3.6, *_C("#7a5a46", d)) + ibox(P, -2.3, 1, 3.6, 1.8, 1.4, 1.2, *_C("#5f86c9", d)))
+    mfx, mfy = P(-.5, 1, 4.4)
+    scene.append(f'<path d="M{mfx:.1f} {mfy:.1f} v-10 h7 v4 h-7" fill="#e0574c" stroke="#a8352e" stroke-width=".8"/>')
+    for (fx0, c_) in [(2.1, "#f5a9bf"), (7.6, "#ffd884")]:
+        scene.append(ibox(P, fx0, -.6, 0, 1, 1, .9, *_C("#c97a5a", d)) + ibox(P, fx0 + .2, -.4, .9, .6, .6, .8, *_C(p["leaf"], d)))
+        tx_, ty_ = P(fx0 + .5, -.1, 1.9)
+        scene.append(f'<circle cx="{tx_:.1f}" cy="{ty_:.1f}" r="2.4" fill="{c_}"/>')
+    scene.append(ibox(P, 20.5, 15.6, 1, 3.6, 1.2, .3, *_C("#c99a6a", d)) + ibox(P, 20.5, 15.4, 1.3, 3.6, .3, 1.2, *_C("#b98a5e", d))
+                 + ibox(P, 20.7, 15.8, 0, .3, .9, 1, *_C("#7a5a46", d)) + ibox(P, 23.7, 15.8, 0, .3, .9, 1, *_C("#7a5a46", d)))
+    bush = (p["crown"] if not snow else "#eef3fb")
+    for (bx_, by_) in [(-3.4, -4), (33.4, -1.5), (13, -2)]:
+        scene.append(ibox(P, bx_, by_, 0, 2.4, 2.2, 1.5, *_C(shade(bush, .92), d)) + ibox(P, bx_ + .5, by_ + .4, 1.5, 1.4, 1.3, .9, *_C(bush, d)))
+    for (mx_, my_, h_) in [(29, 20.5, 1.1), (30.2, 21.2, .8), (28.6, 21.6, .6)]:
+        scene.append(ibox(P, mx_ + .2, my_ + .2, 0, .35, .35, h_, *_C("#f3ece4", d)) + ibox(P, mx_, my_, h_, .8, .8, .35, *_C("#e0574c", d)))
     # piki: on the closed chest while waiting, by the chest when happy, curled up next to keko at night
     if mood == "waiting" and not opened:
         PK = lambda x, y, z: P(x + cx0 + 3, y + cy0 + .8, z + 8.6)  # noqa: E731
@@ -1945,7 +2124,7 @@ def chest_card(st):
                      f'<circle cx="{nx:.1f}" cy="{ny - 8:.1f}" r="2" fill="#e0574c"/><title>gone whale riding · back tomorrow</title></g>')
     # a snowman in the yard in winter, with a scarf when it's festive
     if snow:
-        sx0, sy0 = -2, 11
+        sx0, sy0 = 32, 2.5
         scene.append(ibox(P, sx0, sy0, 0, 3.4, 3.4, 3, *_C("#fbfbff", d)))
         scene.append(ibox(P, sx0 + .5, sy0 + .5, 3, 2.4, 2.4, 2.3, *_C("#fbfbff", d)))
         scene.append(ibox(P, sx0 + .9, sy0 + .9, 5.3, 1.6, 1.6, 1.6, *_C("#fbfbff", d)))
@@ -2022,9 +2201,9 @@ def chest_card(st):
     if st.get("outing") == "whale":
         who = f"{DOG_NAME} and {CAT_NAME} went whale riding"
     elif st.get("outing") == "meadow":
-        who = f"{DOG_NAME} {'is happy' if mood == 'happy' else 'waits'} · {CAT_NAME} is chasing bees in the meadow"
+        who = f"{DOG_NAME} {'is happy' if mood == 'happy' else 'waits'} · {CAT_NAME} is out chasing bees"
     t, _ = text(who, X0, 362, 18, sub, kind="mono"); b.append(t)
-    return svg(W, H, "".join(b), "keko and piki's yard with the daily chest", card_sky(st))
+    return svg(W, H, "".join(b), "keko and piki's yard with the daily chest", card_sky(st, "sunset"))
 
 # ---------------------------------------------------------------- languages (GitHub, private repos included)
 def _lang_rows(st, k=6):
@@ -2096,7 +2275,7 @@ def strata_card(st):
     n_rep, n_priv = d.get("repos", 0), d.get("private", 0)
     t, _ = text(f"a cut through the island · {n_rep} repos, {n_priv} of them private", 40, 90, 20, sub, kind="mono"); b.append(t)
     if not rows:
-        return svg(W, H, "".join(b), "languages as layers of the island", card_sky(st))
+        return svg(W, H, "".join(b), "languages as layers of the island", card_sky(st, "ocean"))
     s = 16
     iso = Iso(236, 150, s)
     P = iso.P
@@ -2221,7 +2400,7 @@ def strata_card(st):
         meta = _size(r["bytes"]) + (f' · {r["repos"]}' if r.get("repos") else "")
         t, mw = text(meta, 1160, y1 + 7, 18, sub, "end", "mono"); b.append(t)
     t, _ = text("size · repos", 1160, 120, 15, sub, "end", "mono"); b.append(t)
-    return svg(W, H, "".join(b), "languages as layers of the island", card_sky(st))
+    return svg(W, H, "".join(b), "languages as layers of the island", card_sky(st, "ocean"))
 
 
 def districts_gh_card(st):
@@ -2354,7 +2533,7 @@ def now_card(st, notes):
         b.append('<path d="' + " ".join(f"{'M' if k == 0 else 'L'}{x:.0f} {y:.1f}" for k, (x, y) in enumerate(pts)) + '" stroke="#3a3350" stroke-width="1.2" fill="none"/>')
         for k, (x, y) in enumerate(pts):
             b.append(f'<circle cx="{x:.0f}" cy="{y + 4:.1f}" r="3.4" fill="{bulbs[k % 4]}" class="tw" style="animation-delay:{-(k % 6) * .35:.1f}s"/>')
-    return svg(W, H, "".join(b), "now: " + "; ".join(f"{a}: {v}" for a, v in notes), card_sky(st))
+    return svg(W, H, "".join(b), "now: " + "; ".join(f"{a}: {v}" for a, v in notes), card_sky(st, "wood"))
 
 
 # ---------------------------------------------------------------- year in review + trophies
@@ -2478,7 +2657,7 @@ def wrapped_card(st):
         t, _ = text(lab, x + 20, yy + 72, 15, sub, kind="mono"); b.append(t)
     t, _ = text(f"chest: {y['items']} items · {y['crowns']} crown{'s' if y['crowns'] != 1 else ''} · {st['found']} four-leaf",
                 640, 384, 16, sub, kind="mono"); b.append(t)
-    return svg(W, H, "".join(b), f"{y['year']} in review", card_sky(st))
+    return svg(W, H, "".join(b), f"{y['year']} in review", card_sky(st, "forest"))
 
 
 def trophy_card(st):
@@ -2522,4 +2701,4 @@ def trophy_card(st):
         else:
             t, _ = text("???", cx, lab_y - 18, 16, sub, "middle", "mono"); b.append(t)
             t, _ = text(hint, cx, lab_y, 13, sub, "middle", "mono"); b.append(t)
-    return svg(W, H, "".join(b), f"trophy shelf: {sum(got)} of {len(TROPHIES)}", card_sky(st))
+    return svg(W, H, "".join(b), f"trophy shelf: {sum(got)} of {len(TROPHIES)}", card_sky(st, "wine"))
