@@ -1,6 +1,6 @@
 {
   "stats": {
-    "commits": 2214,
+    "commits": 2219,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
@@ -33,11 +33,18 @@
       }
     ],
     "total": "54 hrs 35 mins",
-    "all_time": "1,908 hrs 25 mins"
+    "all_time": "1,910 hrs 24 mins"
   },
-  "weekly": 43,
-  "repo": "nowish",
+  "weekly": 48,
+  "repo": "loan-desk",
   "repos": [
+    {
+      "name": "loan-desk",
+      "lang": "Vue",
+      "size": 44,
+      "stars": 0,
+      "commits": 8
+    },
     {
       "name": "nowish",
       "lang": null,
@@ -58,13 +65,6 @@
       "size": 7,
       "stars": 0,
       "commits": 4
-    },
-    {
-      "name": "loan-desk",
-      "lang": null,
-      "size": 9,
-      "stars": 0,
-      "commits": 6
     }
   ],
   "calendar": {
@@ -1547,14 +1547,32 @@
       ],
       [
         "2026-12-04",
+        5
+      ],
+      [
+        "2026-12-05",
         0
       ]
     ],
-    "total": 2296,
-    "streak": 15,
+    "total": 2301,
+    "streak": 16,
     "longest": 79
   },
   "commits": [
+    {
+      "repo": "loan-desk",
+      "lang": "Vue",
+      "msg": "resolve merge conflict",
+      "date": "2026-12-04T17:59:00Z",
+      "oid": "9152d1f925b8bbb48ad2cd73521bf47a29312dc7"
+    },
+    {
+      "repo": "loan-desk",
+      "lang": "Vue",
+      "msg": "update README and add logo",
+      "date": "2026-12-04T17:58:09Z",
+      "oid": "4b6e2b4953c06869178c6b3d06eaa7cfc23e0039"
+    },
     {
       "repo": "nowish",
       "lang": null,
@@ -1568,53 +1586,39 @@
       "msg": "update README",
       "date": "2026-11-29T19:56:29Z",
       "oid": "084a08047a3e7a0727c2b1a643908129bb52b871"
-    },
-    {
-      "repo": "nowish",
-      "lang": null,
-      "msg": "add README.md",
-      "date": "2026-11-29T19:54:02Z",
-      "oid": "10bad99429fa09e150d824202def0f7956478584"
-    },
-    {
-      "repo": "devio",
-      "lang": "TypeScript",
-      "msg": "docs: global design update",
-      "date": "2026-11-28T17:55:57Z",
-      "oid": "fe543686e775021e29ba11074278ab0d40881bd4"
     }
   ],
   "langs_gh": {
     "langs": [
       {
         "name": "TypeScript",
-        "bytes": 2779751,
+        "bytes": 2780249,
         "color": "#3178c6",
-        "repos": 43
+        "repos": 44
       },
       {
         "name": "HTML",
-        "bytes": 1282335,
+        "bytes": 1282664,
         "color": "#e34c26",
-        "repos": 62
+        "repos": 63
       },
       {
         "name": "Python",
-        "bytes": 514582,
+        "bytes": 515375,
         "color": "#3572A5",
         "repos": 15
       },
       {
         "name": "JavaScript",
-        "bytes": 438897,
+        "bytes": 439039,
         "color": "#f1e05a",
-        "repos": 62
+        "repos": 63
       },
       {
         "name": "CSS",
-        "bytes": 300068,
+        "bytes": 302627,
         "color": "#663399",
-        "repos": 54
+        "repos": 55
       },
       {
         "name": "SCSS",
@@ -1624,9 +1628,9 @@
       },
       {
         "name": "Vue",
-        "bytes": 12022,
+        "bytes": 23498,
         "color": "#41b883",
-        "repos": 1
+        "repos": 2
       },
       {
         "name": "PLpgSQL",
