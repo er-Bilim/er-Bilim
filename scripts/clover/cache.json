@@ -1,13 +1,13 @@
 {
   "stats": {
-    "commits": 2223,
+    "commits": 2227,
     "prs": 115,
     "issues": 109,
     "reviews": 51,
     "stars": 6,
     "followers": 2,
     "level": "B+",
-    "percentile": 45.8
+    "percentile": 45.7
   },
   "waka": {
     "languages": [
@@ -33,9 +33,9 @@
       }
     ],
     "total": "54 hrs 35 mins",
-    "all_time": "1,911 hrs 2 mins"
+    "all_time": "1,913 hrs 49 mins"
   },
-  "weekly": 50,
+  "weekly": 54,
   "repo": "loan-desk",
   "repos": [
     {
@@ -69,34 +69,6 @@
   ],
   "calendar": {
     "days": [
-      [
-        "2025-11-30",
-        0
-      ],
-      [
-        "2025-12-01",
-        1
-      ],
-      [
-        "2025-12-02",
-        6
-      ],
-      [
-        "2025-12-03",
-        0
-      ],
-      [
-        "2025-12-04",
-        3
-      ],
-      [
-        "2025-12-05",
-        0
-      ],
-      [
-        "2025-12-06",
-        18
-      ],
       [
         "2025-12-07",
         0
@@ -1551,10 +1523,14 @@
       ],
       [
         "2026-12-05",
-        4
+        8
+      ],
+      [
+        "2026-12-06",
+        0
       ]
     ],
-    "total": 2305,
+    "total": 2309,
     "streak": 17,
     "longest": 79
   },
@@ -1604,13 +1580,13 @@
       },
       {
         "name": "Python",
-        "bytes": 515450,
+        "bytes": 521490,
         "color": "#3572A5",
         "repos": 15
       },
       {
         "name": "JavaScript",
-        "bytes": 439039,
+        "bytes": 439181,
         "color": "#f1e05a",
         "repos": 63
       },
