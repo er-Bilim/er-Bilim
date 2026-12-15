@@ -35,7 +35,7 @@
     "total": "54 hrs 35 mins",
     "all_time": "1,920 hrs 45 mins"
   },
-  "weekly": 9,
+  "weekly": 7,
   "repo": "loan-desk",
   "repos": [
     {
@@ -1531,6 +1531,10 @@
       ],
       [
         "2026-12-14",
+        0
+      ],
+      [
+        "2026-12-15",
         0
       ]
     ],
