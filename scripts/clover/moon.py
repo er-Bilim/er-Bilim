@@ -60,12 +60,7 @@ DEFS = """
 </filter>
 """
 
-STYLE = """<style>
-.drift{animation:drift 9s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(-14px)}}
-.sway{transform-box:fill-box;transform-origin:bottom;animation:sway 3.4s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(6deg)}}
-.blink{animation:blink 4s steps(1) infinite}@keyframes blink{0%,100%{opacity:1}50%{opacity:.75}}
-@media (prefers-reduced-motion:reduce){.drift,.sway,.blink{animation:none}}
-</style>"""
+STYLE = ""   # no endless CSS animation: GitHub shows the SVG as an image, and any running animation makes the browser repaint every filter every frame
 
 
 def svg(w, h, body, title, rx=18):
@@ -123,7 +118,7 @@ def train(x, y, s=1.0, cars=2, lamp="#fff6d0"):
         for wk in range(4):
             wx = cx + 7 * s + wk * 16.5 * s
             win = f"M{wx} {y + 13 * s} h{11 * s} v{11 * s} h{-11 * s}Z"
-            out.append(f'<path d="{win}" fill="#fff3c8" class="blink" style="animation-delay:{-(k + wk) * .7:.1f}s"/>' + pencil(win, .8, .7, dk))
+            out.append(f'<path d="{win}" fill="#fff3c8"/>' + pencil(win, .8, .7, dk))
         for wx in (cx + 14 * s, cx + 60 * s):
             out.append(f'<circle cx="{wx}" cy="{y + 42 * s}" r="{5.5 * s}" fill="{gold2}" stroke="{dk}" stroke-width="1"/>')
         out.append(pencil(f"M{cx + 74 * s} {y + 30 * s} h{8 * s}", 1.2, .8, dk))
@@ -191,7 +186,7 @@ def sky(rnd):
         b.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="#fffaf0" opacity="{rnd.uniform(.35, .95):.2f}"/>')
     for k in range(7):   # a few that twinkle
         x, y = rnd.uniform(0, W), rnd.uniform(20, 500)
-        b.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="1.8" fill="#fff6dc" class="blink" style="animation-delay:{-k * .6:.1f}s"/>')
+        b.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="1.8" fill="#fff6dc"/>')
     # the earth, small and far
     ex, ey = 1060, 150
     b.append(f'<circle cx="{ex}" cy="{ey}" r="34" fill="#9fc0e6" opacity=".12" filter="url(#soft)"/>')
@@ -212,7 +207,7 @@ def coach(x, y, w, color, k, dk="#3b3140"):
     gap = (w - n * 12) / (n + 1)
     for i in range(n):
         wx = x + gap + i * (12 + gap)
-        out.append(f'<rect x="{wx:.1f}" y="{y + 8}" width="12" height="12" rx="1.5" fill="#fff1c2" class="blink" style="animation-delay:{-(k * 3 + i) * .55:.1f}s"/>')
+        out.append(f'<rect x="{wx:.1f}" y="{y + 8}" width="12" height="12" rx="1.5" fill="#fff1c2"/>')
     wheels = [x + 10, x + w - 10] if w > 40 else [x + w / 2]
     for wx in wheels:
         out.append(f'<circle cx="{wx:.0f}" cy="{y + h + 3}" r="5" fill="#b8924a" stroke="{dk}" stroke-width="1"/>')
@@ -284,7 +279,7 @@ def observatory(x, hours):
     out.append(wash(base, "#a79a8c", .97, "ink") + wash(f"M{x + 20} {yb - 58} H{x + 62} V{yb} H{x + 20}Z", "#7f7368", .4, "ink") + pencil(base, 1.2, .8, "#2a2230"))
     for k in range(1, 3):
         out.append(pencil(f"M{x - 62} {yb - 58 + k * 19} H{x + 62}", .8, .35, "#2a2230"))
-    out.append(f'<circle cx="{x - 22}" cy="{yb - 30}" r="15" fill="#ffe2a0" class="blink"/>' + pencil(f"M{x - 22} {yb - 45} a15 15 0 1 0 .1 0", 1.2, .9, "#2a2230")
+    out.append(f'<circle cx="{x - 22}" cy="{yb - 30}" r="15" fill="#ffe2a0"/>' + pencil(f"M{x - 22} {yb - 45} a15 15 0 1 0 .1 0", 1.2, .9, "#2a2230")
                + pencil(f"M{x - 37} {yb - 30} h30 M{x - 22} {yb - 45} v30", .9, .8, "#2a2230"))
     door = f"M{x + 14} {yb} V{yb - 34} Q{x + 14} {yb - 44} {x + 26} {yb - 44} Q{x + 38} {yb - 44} {x + 38} {yb - 34} V{yb}Z"
     out.append(wash(door, "#5a4660", .95, "ink") + pencil(door, 1, .8, "#2a2230"))
@@ -355,7 +350,7 @@ def clover_path(days, rnd):
         last = i == len(days) - 1
         if luck:
             out.append(pencil(f"M{px:.0f} {py - 4:.0f} q-2 -10 1 -20", 1.4, .9, "#4f7f3a"))
-            out.append(f'<g class="sway">{clover_leaf(px + 1, py - 26, 9, rnd.uniform(-20, 20), GREEN)}</g>')
+            out.append(clover_leaf(px + 1, py - 26, 9, rnd.uniform(-20, 20), GREEN))
             if not last:
                 out.append(T(d.strftime("%d.%m"), px, py + 30, 13, "#7d6f52", "middle"))
         if last:
@@ -366,12 +361,13 @@ def clover_path(days, rnd):
 
 
 def falling_clover(x0, y0, x1, y1):
-    """On a lucky day one four-leaf clover slips out of the train and drifts down to the moon."""
-    mx = (x0 + x1) / 2
-    p = f"M{x0} {y0} C{x0 - 120} {y0 + 220} {mx + 160} {y0 + 380} {mx} {(y0 + y1) / 2} S{x1 - 140} {y1 - 160} {x1} {y1}"
-    leaf = clover_leaf(0, 0, 11, 0, "#7dba57")
-    return (f'<g opacity="0">{leaf}<animateMotion dur="14s" repeatCount="indefinite" rotate="auto" path="{p}" keyTimes="0;1" keyPoints="0;1"/>'
-            f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.93;1" dur="14s" repeatCount="indefinite"/></g>')
+    """On a lucky day one four-leaf clover slips out of the train: drawn still, halfway down, with a dotted trail.
+    (No animation on purpose: GitHub shows the SVG as an image, and any animation makes the browser repaint
+    every watercolour filter on every frame, which lags the whole profile page.)"""
+    hx, hy = x0, y0 + 390          # in the open sky between "Now" and the lamps
+    p = f"M{x0} {y0} C{x0 - 120} {y0 + 130} {x0 + 110} {y0 + 240} {hx} {hy - 16}"
+    return (f'<path d="{p}" stroke="#cfe6bf" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round" fill="none" opacity=".55"/>'
+            + clover_leaf(hx, hy, 12, 28, "#7dba57"))
 
 
 
@@ -420,7 +416,7 @@ def picture(st, now, days):
     tr, tail = language_train(carriages(langs_gh))
     b.append(T("Languages", 70, 330, 30))
     b.append(T(f"one carriage each, as long as its share of the code in {langs_gh.get('repos', 0)} repos", 70, 360, 17, MUTE))
-    b.append(f'<g class="drift"><g transform="translate(150 470) rotate(-4)">{tr}</g></g>')
+    b.append(f'<g transform="translate(150 470) rotate(-4)">{tr}</g>')
     # now, written into the sky like a page of a picture book
     y = 640
     b.append(T("Now", 70, y, 30))
@@ -445,7 +441,7 @@ def picture(st, now, days):
     b.append(T("About one day in ten, nobody knows which.", 72, 1332, 20, "#5d5560"))
     b.append(T("One fell today." if lucky else "None today.", 72, 1372, 22, "#3f7a32" if lucky else "#5d5560"))
     if lucky:
-        b.append(falling_clover(760, 470, end_x, 1372))
+        b.append(falling_clover(780, 478, end_x, 1372))
     alt = (f"Bilim, fullstack developer. A golden night train over the moon: {stats['commits']:,} commits, "
            f"{stats['prs']} pull requests, {stats['issues']} issues. " + ("A four-leaf clover fell today." if lucky else ""))
     return svg(W, H, "".join(b), alt.strip(), rx=18)
