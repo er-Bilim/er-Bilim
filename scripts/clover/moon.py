@@ -512,3 +512,20 @@ def picture(st, now, days, bake=None):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img">'
             f'<title>{alt}</title><defs>{ANIM_DEFS}<clipPath id="card"><rect width="{W}" height="{H}" rx="18"/></clipPath></defs>{ANIM_STYLE}'
             f'<g clip-path="url(#card)">{body}</g></svg>')
+
+
+def link_button(kind, handle):
+    """A small cream ticket for each link under the picture: where to, and the handle on the stub."""
+    big = text(kind, 0, 0, 22, INK, kind="rubik")[1]
+    small = text(handle, 0, 0, 15, INK, kind="rubik")[1]
+    stub = 30
+    w, h = int(max(big, small) + 44 + stub), 64
+    n = 9   # the notches of a ticket, half circles on both short sides
+    d = (f"M6 2 H{w - 6} Q{w - 2} 2 {w - 2} 6 V{h / 2 - n} A{n} {n} 0 0 0 {w - 2} {h / 2 + n} V{h - 6} Q{w - 2} {h - 2} {w - 6} {h - 2} "
+         f"H6 Q2 {h - 2} 2 {h - 6} V{h / 2 + n} A{n} {n} 0 0 0 2 {h / 2 - n} V6 Q2 2 6 2Z")
+    body = (f'<path d="{d}" fill="{CREAM}"/>'
+            f'<path d="M{stub} 10 V{h - 10}" stroke="#b9ad92" stroke-width="1.4" stroke-dasharray="2 4"/>'
+            f'<circle cx="{stub / 2 + 1}" cy="{h / 2}" r="4" fill="{GOLD}"/>'
+            + T(kind, stub + 16, 30, 22, INK) + T(handle, stub + 17, 50, 15, "#6b6470"))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img">'
+            f'<title>{kind}: {handle}</title>{body}</svg>')

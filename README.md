@@ -3,7 +3,7 @@
 </div>
 
 <p align="center">
-  <a href="https://t.me/erk_bilim">telegram</a>&nbsp;&nbsp;&nbsp;
-  <a href="https://www.linkedin.com/in/bilim-erkinbekov">linkedin</a>&nbsp;&nbsp;&nbsp;
-  <a href="https://www.instagram.com/potatokepopo">instagram</a>
+  <a href="https://t.me/erk_bilim"><img src="./assets/link-telegram.svg" height="46" alt="telegram: erk_bilim" /></a>&nbsp;
+  <a href="https://www.linkedin.com/in/bilim-erkinbekov"><img src="./assets/link-linkedin.svg" height="46" alt="linkedin: bilim-erkinbekov" /></a>&nbsp;
+  <a href="https://www.instagram.com/potatokepopo"><img src="./assets/link-instagram.svg" height="46" alt="instagram: esoatna" /></a>
 </p>

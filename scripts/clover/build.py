@@ -352,6 +352,8 @@ def main():
     bk = None if a.still else bake.baker()
     try:
         out = {"moon.svg": moon.picture(st, NOW, days, bk)}
+        for kind, handle in LINKS:
+            out[f"link-{kind}.svg"] = moon.link_button(kind, handle)
     finally:
         if bk:
             bk.close()
