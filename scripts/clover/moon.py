@@ -456,10 +456,10 @@ def scene(st, now, days):
 
 ANIM_DEFS = ('<radialGradient id="glow"><stop offset="0" stop-color="#ffe7a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>'
              '<linearGradient id="streak" x1="0" x2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></linearGradient>')
-# Every animation moves in steps on one shared half-second beat (stop-motion, like a paper theatre):
-# the browser repaints the picture only when something actually changes, about twice a second instead of 60 times.
+# The train sways smoothly (30 steps a second, eased like a pendulum). Everything else moves in steps on a shared
+# half-second beat (stop-motion, like a paper theatre), so the browser repaints only when something changes.
 ANIM_STYLE = """<style>
-.drift{animation:drift 8s steps(16) infinite alternate}@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-24px,6px)}}
+.drift{animation:drift 8s steps(24) infinite alternate}@keyframes drift{0%{transform:translate(-0.0px,0.0px)}10%{transform:translate(-0.6px,0.1px)}20%{transform:translate(-2.3px,0.6px)}30%{transform:translate(-4.9px,1.2px)}40%{transform:translate(-8.3px,2.1px)}50%{transform:translate(-12.0px,3.0px)}60%{transform:translate(-15.7px,3.9px)}70%{transform:translate(-19.1px,4.8px)}80%{transform:translate(-21.7px,5.4px)}90%{transform:translate(-23.4px,5.9px)}100%{transform:translate(-24.0px,6.0px)}}
 .tw{animation:tw 4s steps(8) infinite}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
 .lampg{animation:lampg 3s steps(6) infinite alternate}@keyframes lampg{from{opacity:.5}to{opacity:1}}
 .shoot{animation:shoot 11s linear infinite;opacity:0}@keyframes shoot{0%{transform:translate(980px,40px);opacity:0}1%{opacity:1}5%{transform:translate(640px,170px);opacity:0}100%{transform:translate(640px,170px);opacity:0}}
