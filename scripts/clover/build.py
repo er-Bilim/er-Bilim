@@ -1,4 +1,4 @@
-"""Builds the profile pictures (the floating island + cards).
+"""Builds the profile picture: a night train over the moon (moon.py).
 
     python scripts/clover/build.py                         # fetch data, draw into assets/
     python scripts/clover/build.py --offline               # cache.json only
@@ -19,6 +19,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import moon  # noqa: E402
 import world  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -30,7 +31,7 @@ LUCK_ODDS = 10
 BISHKEK = dt.timezone(dt.timedelta(hours=6))
 LINKS = [("telegram", "erk_bilim"), ("linkedin", "bilim-erkinbekov"), ("instagram", "esoatna")]
 NOW = [("building", "devio"), ("shipping", "client work"),
-       ("studying", "CS @ International University of Kyrgyzstan"), ("prefers", "writing code > talking about code")]
+       ("studying", "CS at the International University of Kyrgyzstan"), ("prefers", "writing code to talking about it")]
 
 
 def _get(url, headers, body=None):
@@ -339,20 +340,13 @@ def main():
     span = (today - start).days + 7
     st["luck"] = {"days": [((start + dt.timedelta(days=k)).isoformat(), lucky(start + dt.timedelta(days=k))) for k in range(span)],
                   "today": today.isoformat(), "next_in": nxt, "searched": (today - LUCK_START).days + 1}
-    out = {
-        "header.svg": world.header(st),
-        "now.svg": world.now_card(st, NOW),
-        "stats.svg": world.stats_card(st),
-        "time.svg": world.time_card(st),
-        "wrapped.svg": world.wrapped_card(st),
-        "langs.svg": world.strata_card(st),
-        "chest.svg": world.chest_card(st),
-        "trophies.svg": world.trophy_card(st),
-        "footer.svg": world.garden_footer(st),
-        "divider.svg": world.divider(),
-    }
-    for kind, handle in LINKS:
-        out[f"link-{kind}.svg"] = world.link_button(kind, handle, st)
+    # footprints on the moon: the last five weeks, one pair a day
+    first = max(LUCK_START, today - dt.timedelta(days=34))
+    days = [(first + dt.timedelta(days=k), lucky(first + dt.timedelta(days=k))) for k in range((today - first).days + 1)]
+    if a.lucky:
+        days[-1] = (today, True)
+    st["searched"] = (today - LUCK_START).days + 1
+    out = {"moon.svg": moon.picture(st, NOW, days)}
     os.makedirs(a.out, exist_ok=True)
     for name, svg in out.items():
         with open(os.path.join(a.out, name), "w", encoding="utf-8", newline="\n") as f:

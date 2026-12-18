@@ -1,14 +1,12 @@
-name: Clover island
+name: Moon
 
-# Redraws the floating island when Bishkek time moves to morning (06-11), day (11-18),
-# evening (18-22) or night (22-06):
-# weather from this week's commits, season, holidays, rare events, island growth,
-# language districts from WakaTime and the daily four-leaf clover.
+# Redraws the night train over the moon (assets/moon.svg): stats, languages,
+# hours at the keyboard, this week's sky and the four-leaf clover of the day.
 on:
   workflow_dispatch:
   schedule:
     # every hour: GitHub delays or skips scheduled runs, so hourly checks catch the
-    # morning / day / evening / night switch (Bishkek time) within an hour.
+    # new day (and its clover) within an hour.
     # A commit only happens when the pictures actually change.
     - cron: "23 * * * *"
   push:
@@ -48,6 +46,6 @@ jobs:
           git add assets
           git diff --cached --quiet && exit 0   # pictures unchanged: no commit
           git add scripts/clover/cache.json
-          git commit -m "Clover: redraw island"
+          git commit -m "Moon: redraw"
           git pull --rebase
           git push
