@@ -396,8 +396,8 @@ def hours_of(all_time):
         return 0
 
 
-def picture(st, now, days):
-    """st: the state from build.py; now: [(label, value)]; days: [(date, lucky)] up to today."""
+def scene(st, now, days):
+    """The picture in three layers: the still watercolour, the train (it drifts) and the light things that move."""
     rnd = random.Random(11)
     stats = st["stats"]
     lucky = days[-1][1]
@@ -405,19 +405,16 @@ def picture(st, now, days):
     b = [sky(rnd)]
     if st.get("weather") in ("cloudy", "rain"):     # a slow week: clouds drift over the stars
         b.append(cloud(760, 220, 900, 260, rnd, "#2a3d63", .55) + cloud(300, 520, 700, 200, rnd, "#24365a", .45))
-    # title
     b.append(T("Bilim", 70, 132, 92))
     b.append(T("fullstack developer", 74, 176, 24, "#d6dbe4"))
     line = f"{WEATHER.get(st.get('weather'), 'clear sky')}, {st.get('weekly', 0)} commits this week"
     if st.get("repo"):
         line += f", now in {st['repo']}"
     b.append(T(line, 74, 210, 19, MUTE))
-    # the train, flying, slightly uphill
     tr, tail = language_train(carriages(langs_gh))
     b.append(T("Languages", 70, 330, 30))
     b.append(T(f"one carriage each, as long as its share of the code in {langs_gh.get('repos', 0)} repos", 70, 360, 17, MUTE))
-    b.append(f'<g transform="translate(150 470) rotate(-4)">{tr}</g>')
-    # now, written into the sky like a page of a picture book
+    train_layer = f'<g transform="translate(150 470) rotate(-4)">{tr}</g>'
     y = 640
     b.append(T("Now", 70, y, 30))
     notes = dict(now)
@@ -428,20 +425,90 @@ def picture(st, now, days):
     b.append(moon(rnd))
     path, end_x = clover_path(days, rnd)
     b.append(path)
-    # stations on the horizon
-    b.append(lamp(110, f"{stats['commits']:,}", "commits"))
-    b.append(lamp(380, f"{stats['prs']:,}", "pull requests"))
-    b.append(lamp(600, f"{stats['issues']:,}", "issues"))
+    lamps = [(110, f"{stats['commits']:,}", "commits"), (380, f"{stats['prs']:,}", "pull requests"), (600, f"{stats['issues']:,}", "issues")]
+    for x, big, small in lamps:
+        b.append(lamp(x, big, small))
     b.append(observatory(960, hours_of(st.get("all_time", ""))))
     b.append(keko(820) + piki(774))
-    # the clover words
     found, searched = st["found"], st["searched"]
     b.append(T("Four-leaf clovers", 70, 1270, 30, INK))
     b.append(T(f"{found} fell from the train in {searched} days.", 72, 1304, 20, "#5d5560"))
     b.append(T("About one day in ten, nobody knows which.", 72, 1332, 20, "#5d5560"))
     b.append(T("One fell today." if lucky else "None today.", 72, 1372, 22, "#3f7a32" if lucky else "#5d5560"))
-    if lucky:
-        b.append(falling_clover(780, 478, end_x, 1372))
     alt = (f"Bilim, fullstack developer. A golden night train over the moon: {stats['commits']:,} commits, "
            f"{stats['prs']} pull requests, {stats['issues']} issues. " + ("A four-leaf clover fell today." if lucky else ""))
-    return svg(W, H, "".join(b), alt.strip(), rx=18)
+    # what moves: nothing here may use a filter, so a frame costs almost nothing
+    a = []
+    r2 = random.Random(5)
+    for k in range(16):        # stars that twinkle
+        x, yy = r2.uniform(20, W - 20), r2.uniform(20, 560) if k < 12 else r2.uniform(560, 900)
+        a.append(f'<circle cx="{x:.0f}" cy="{yy:.0f}" r="{r2.choice([1.4, 1.8, 2.2])}" fill="#fff6dc" class="tw" '
+                 f'style="animation-delay:{-r2.randrange(0, 8) * .5}s"/>')
+    a.append('<path d="M0 0 h-90" stroke="url(#streak)" stroke-width="2" stroke-linecap="round" class="shoot"/>')
+    for k, (x, _, _) in enumerate(lamps):   # the lamps breathe a little
+        a.append(f'<circle cx="{x}" cy="{ground(x) - 150:.0f}" r="44" fill="url(#glow)" class="lampg" style="animation-delay:{-k * 1.5}s"/>')
+    yb = ground(960 - 70) - 2
+    a.append(f'<circle cx="{960 - 22}" cy="{yb - 30:.0f}" r="40" fill="url(#glow)" class="lampg" style="animation-delay:-2s"/>')
+    if lucky:
+        a.append(falling_clover_anim(780, 478, end_x, 1372))
+    return "".join(b), train_layer, "".join(a), alt.strip()
+
+
+ANIM_DEFS = ('<radialGradient id="glow"><stop offset="0" stop-color="#ffe7a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>'
+             '<linearGradient id="streak" x1="0" x2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></linearGradient>')
+# Every animation moves in steps on one shared half-second beat (stop-motion, like a paper theatre):
+# the browser repaints the picture only when something actually changes, about twice a second instead of 60 times.
+ANIM_STYLE = """<style>
+.drift{animation:drift 8s steps(16) infinite alternate}@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-24px,6px)}}
+.tw{animation:tw 4s steps(8) infinite}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
+.lampg{animation:lampg 3s steps(6) infinite alternate}@keyframes lampg{from{opacity:.5}to{opacity:1}}
+.shoot{animation:shoot 11s linear infinite;opacity:0}@keyframes shoot{0%{transform:translate(980px,40px);opacity:0}1%{opacity:1}5%{transform:translate(640px,170px);opacity:0}100%{transform:translate(640px,170px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.drift,.tw,.lampg,.shoot{animation:none}}
+</style>"""
+
+
+def _bezier(p0, p1, p2, p3, t):
+    u = 1 - t
+    return tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3))
+
+
+def falling_clover_anim(x0, y0, x1, y1):
+    """On a lucky day a four-leaf clover slips out of the train, again and again, and drifts down to the moon:
+    a CSS keyframe for every quarter second (see ANIM_STYLE), a little faster as it falls."""
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    seg1 = ((x0, y0), (x0 - 120, y0 + 220), (mx + 160, y0 + 380), (mx, my))
+    seg2 = ((mx, my), (2 * mx - (mx + 160), 2 * my - (y0 + 380)), (x1 - 140, y1 - 160), (x1, y1 - 30))
+    n = 44                                   # 11 s of falling, then a second of rest
+    frames = []
+    for k in range(n):
+        t = (k / (n - 1)) ** 1.25 * 2
+        x, y = _bezier(*seg1, t) if t <= 1 else _bezier(*seg2, t - 1)
+        frames.append(f"{k / 48 * 100:.2f}%{{transform:translate({x:.0f}px,{y:.0f}px) rotate({k * 23 % 360}deg);opacity:1}}")
+    frames.append(f"{n / 48 * 100:.2f}%,100%{{transform:translate({x1}px,{y1 - 30}px);opacity:0}}")
+    css = ("<style>.fall{animation:fall 12s step-end infinite;opacity:0}@keyframes fall{" + "".join(frames) + "}"
+           "@media (prefers-reduced-motion:reduce){.fall{animation:none}}</style>")
+    return css + f'<g class="fall">{clover_leaf(0, 0, 11, 0, "#7dba57")}</g>'
+
+
+TRAIN_BOX = (0, 300, 1200, 300)   # the strip of sky the train sprite covers
+
+
+def picture(st, now, days, bake=None):
+    """bake(svg, w, h, transparent) -> data URI of a raster, or None.
+    With a baker the watercolour is flattened into pictures and only light vector things move on top
+    (GitHub shows the SVG as an image: animating filters directly would repaint them every frame and lag the page).
+    Without one the picture is all vector and still."""
+    bg, train_layer, anim, alt = scene(st, now, days)
+    if bake is None:
+        lucky = days[-1][1]
+        extra = falling_clover(780, 478, 0, 1372) if lucky else ""
+        return svg(W, H, bg + train_layer + extra, alt, rx=18)
+    bg_uri = bake(svg(W, H, bg, "", rx=0), W, H, False)
+    x, y, w, h = TRAIN_BOX
+    tr_svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><defs>{DEFS}</defs>{train_layer}</svg>')
+    tr_uri = bake(tr_svg, w, h, True)
+    body = (f'<image href="{bg_uri}" width="{W}" height="{H}"/>'
+            f'<g class="drift"><image href="{tr_uri}" x="{x}" y="{y}" width="{w}" height="{h}"/></g>' + anim)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img">'
+            f'<title>{alt}</title><defs>{ANIM_DEFS}<clipPath id="card"><rect width="{W}" height="{H}" rx="18"/></clipPath></defs>{ANIM_STYLE}'
+            f'<g clip-path="url(#card)">{body}</g></svg>')

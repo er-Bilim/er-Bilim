@@ -5,7 +5,7 @@
     python scripts/clover/build.py --offline --date 2027-01-01 --phase night --weekly 0   # preview a situation
 
 Env: GH_TOKEN (read:user), WAKATIME_API_KEY. Failing APIs fall back to cache.json.
-Needs: fonttools.
+Needs: fonttools, playwright (uses the installed Google Chrome; without it the picture is drawn still).
 """
 import argparse
 import base64
@@ -19,6 +19,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import bake  # noqa: E402
 import moon  # noqa: E402
 import world  # noqa: E402
 
@@ -293,6 +294,7 @@ def main():
     ap.add_argument("--lucky", action="store_true")
     ap.add_argument("--commits", type=int)
     ap.add_argument("--out", default=ASSETS)
+    ap.add_argument("--still", action="store_true", help="no Chrome: an all-vector picture without animation")
     a = ap.parse_args()
 
     cache = json.load(open(CACHE))
@@ -346,7 +348,13 @@ def main():
     if a.lucky:
         days[-1] = (today, True)
     st["searched"] = (today - LUCK_START).days + 1
-    out = {"moon.svg": moon.picture(st, NOW, days)}
+    # the watercolour is baked into pixels by headless Chrome, so the little animations on top stay cheap
+    bk = None if a.still else bake.baker()
+    try:
+        out = {"moon.svg": moon.picture(st, NOW, days, bk)}
+    finally:
+        if bk:
+            bk.close()
     os.makedirs(a.out, exist_ok=True)
     for name, svg in out.items():
         with open(os.path.join(a.out, name), "w", encoding="utf-8", newline="\n") as f:

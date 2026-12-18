@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install fonttools
+      - run: pip install fonttools playwright   # playwright drives the runner's own Google Chrome
 
       - name: Draw
         env:
