@@ -1,4 +1,4 @@
-"""Builds the profile picture: a night train over the moon (moon.py).
+"""Builds the profile picture: a moon jelly under water (jelly.py).
 
     python scripts/clover/build.py                         # fetch data, draw into assets/
     python scripts/clover/build.py --offline               # cache.json only
@@ -20,7 +20,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bake  # noqa: E402
-import moon  # noqa: E402
+import jelly  # noqa: E402
 import world  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -342,8 +342,8 @@ def main():
     span = (today - start).days + 7
     st["luck"] = {"days": [((start + dt.timedelta(days=k)).isoformat(), lucky(start + dt.timedelta(days=k))) for k in range(span)],
                   "today": today.isoformat(), "next_in": nxt, "searched": (today - LUCK_START).days + 1}
-    # footprints on the moon: the last five weeks, one pair a day
-    first = max(LUCK_START, today - dt.timedelta(days=34))
+    # the chalk garland: one pennant a day, the last two months at most
+    first = max(LUCK_START, today - dt.timedelta(days=59))
     days = [(first + dt.timedelta(days=k), lucky(first + dt.timedelta(days=k))) for k in range((today - first).days + 1)]
     if a.lucky:
         days[-1] = (today, True)
@@ -351,16 +351,16 @@ def main():
     # the watercolour is baked into pixels by headless Chrome, so the little animations on top stay cheap
     bk = None if a.still else bake.baker()
     try:
-        out = {"moon.svg": moon.picture(st, NOW, days, bk)}
+        out = {"jelly.svg": jelly.picture(st, NOW, days, bk)}
         for kind, handle in LINKS:
-            out[f"link-{kind}.svg"] = moon.link_button(kind, handle)
+            out[f"link-{kind}.svg"] = jelly.link_button(kind, handle)
     finally:
         if bk:
             bk.close()
     os.makedirs(a.out, exist_ok=True)
     for name, svg in out.items():
         with open(os.path.join(a.out, name), "w", encoding="utf-8", newline="\n") as f:
-            f.write(minify(svg))
+            f.write(svg if name == "jelly.svg" else minify(svg))   # its animation needs three decimals
     print(f"{today} {phase} {st['season']} weather={st['weather']} lucky={is_lucky} found={found} "
           f"level={st['level']} holiday={st['holiday']} rare={sorted(st['rare'])}")
 

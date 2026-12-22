@@ -1,7 +1,7 @@
-name: Moon
+name: Moon jelly
 
-# Redraws the night train over the moon (assets/moon.svg): stats, languages,
-# hours at the keyboard, this week's sky and the four-leaf clover of the day.
+# Redraws the moon jelly (assets/jelly.svg): stats, languages, hours at the keyboard,
+# the last year of contributions and the four-leaf clover of the day.
 on:
   workflow_dispatch:
   schedule:
@@ -46,6 +46,6 @@ jobs:
           git add assets
           git diff --cached --quiet && exit 0   # pictures unchanged: no commit
           git add scripts/clover/cache.json
-          git commit -m "Moon: redraw"
+          git commit -m "Jelly: redraw"
           git pull --rebase
           git push

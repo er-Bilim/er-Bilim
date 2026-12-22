@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="./WORLD.md"><img src="./assets/moon.svg" width="100%" alt="Bilim, fullstack developer: a golden night train over the moon, with the languages as carriages, the stats on station lamps and four-leaf clovers that sometimes fall out of the train" /></a>
+  <a href="./WORLD.md"><img src="./assets/jelly.svg" width="100%" alt="Bilim, fullstack developer: a pencil and watercolour moon jelly drifting over the deep, with a year of contributions drawn as pencil strokes and a four-leaf shape in its bell that sometimes turns green" /></a>
 </div>
 
 <p align="center">
