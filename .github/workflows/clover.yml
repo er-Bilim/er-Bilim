@@ -1,7 +1,7 @@
 name: Moon jelly
 
-# Redraws the moon jelly (assets/jelly.svg): stats, languages, hours at the keyboard,
-# the last year of contributions and the four-leaf clover of the day.
+# Redraws the moon jelly (assets/jelly.svg) and the anglerfish below it (assets/abyss.svg): stats, languages,
+# hours at the keyboard, the last year of contributions and the four-leaf clover of the day.
 on:
   workflow_dispatch:
   schedule:

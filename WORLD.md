@@ -1,9 +1,9 @@
 # how the picture works
 
-The profile is one picture, [`assets/jelly.svg`](./assets/jelly.svg), drawn by a small Python script in
-[`scripts/clover`](./scripts/clover): `build.py` fetches the numbers, `jelly.py` draws, `bake.py` flattens the pencil and watercolour
+The profile is two pictures, [`assets/jelly.svg`](./assets/jelly.svg) and, deeper down, [`assets/abyss.svg`](./assets/abyss.svg), drawn by a small Python script in
+[`scripts/clover`](./scripts/clover): `build.py` fetches the numbers, `jelly.py` and `abyss.py` draw, `bake.py` flattens the pencil and watercolour
 into pixels with headless Chrome so that the animation on top stays light.
-A GitHub Action runs it on a schedule and commits only when the picture actually changed. Time is Bishkek time (UTC+6).
+A GitHub Action runs it on a schedule and commits only when a picture actually changed. Time is Bishkek time (UTC+6).
 
 ## the moon jelly
 
@@ -27,3 +27,8 @@ The more contributions, the higher the pencil reaches.
 
 Languages, each line as long as its share of the code across all my repositories, private ones included
 (bytes of code, from the GitHub API). Below them: commits, pull requests, hours at the keyboard from WakaTime, and the clovers found so far.
+
+## the anglerfish and the octopus
+
+Deeper down an octopus is working, and an anglerfish is its desk lamp.
+The more commits this week, the brighter the lure shines (full light at 25).

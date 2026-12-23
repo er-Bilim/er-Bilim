@@ -1,4 +1,4 @@
-"""Builds the profile picture: a moon jelly under water (jelly.py).
+"""Builds the profile pictures: a moon jelly under water (jelly.py) and an anglerfish in the deep below it (abyss.py).
 
     python scripts/clover/build.py                         # fetch data, draw into assets/
     python scripts/clover/build.py --offline               # cache.json only
@@ -19,6 +19,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import abyss  # noqa: E402
 import bake  # noqa: E402
 import jelly  # noqa: E402
 import world  # noqa: E402
@@ -351,7 +352,7 @@ def main():
     # the watercolour is baked into pixels by headless Chrome, so the little animations on top stay cheap
     bk = None if a.still else bake.baker()
     try:
-        out = {"jelly.svg": jelly.picture(st, NOW, days, bk)}
+        out = {"jelly.svg": jelly.picture(st, NOW, days, bk), "abyss.svg": abyss.picture(st, NOW, days, bk)}
         for kind, handle in LINKS:
             out[f"link-{kind}.svg"] = jelly.link_button(kind, handle)
     finally:
@@ -360,7 +361,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     for name, svg in out.items():
         with open(os.path.join(a.out, name), "w", encoding="utf-8", newline="\n") as f:
-            f.write(svg if name == "jelly.svg" else minify(svg))   # its animation needs three decimals
+            f.write(svg if name in ("jelly.svg", "abyss.svg") else minify(svg))   # its animation needs three decimals
     print(f"{today} {phase} {st['season']} weather={st['weather']} lucky={is_lucky} found={found} "
           f"level={st['level']} holiday={st['holiday']} rare={sorted(st['rare'])}")
 
