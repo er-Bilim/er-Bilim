@@ -33,7 +33,7 @@
       }
     ],
     "total": "54 hrs 35 mins",
-    "all_time": "1,944 hrs 23 mins"
+    "all_time": "1,947 hrs 41 mins"
   },
   "weekly": 32,
   "repo": "loan-desk",
@@ -1572,7 +1572,7 @@
     "langs": [
       {
         "name": "TypeScript",
-        "bytes": 2798311,
+        "bytes": 2799490,
         "color": "#3178c6",
         "repos": 44
       },
